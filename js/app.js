@@ -771,21 +771,20 @@ function renderItemCard(item, typeLabel) {
     const image = item.imageUrl || item.iconUrl || item.thumbnail || item.image || "";
     const category = typeLabel === "APP" ? "App" : (item.category || "Other");
     const art = image
-        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="eager" decoding="async" fetchpriority="low" onerror="this.style.display=\\'none\\'">'
+        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="lazy" decoding="async" onerror="this.style.display=\\'none\\'">'
         : '<span aria-hidden="true">' + (typeLabel === "APP" ? "▦" : "🎮") + '</span>';
     const adminControls = isSuperAdmin()
-        ? '<span class="game-admin-actions"><button type="button" class="game-admin-edit" data-game-action="edit" data-game-id="' + escapeHTML(id) + '">EDIT</button><button type="button" class="game-admin-delete" data-game-action="delete" data-game-id="' + escapeHTML(id) + '">DELETE</button></span>'
+        ? '<div class="game-admin-menu-wrap"><button type="button" class="game-admin-menu-trigger" aria-label="Game options" aria-expanded="false" data-game-menu="' + escapeHTML(id) + '">⋮</button><div class="game-admin-menu hidden" data-game-menu-panel="' + escapeHTML(id) + '"><button type="button" data-game-action="edit" data-game-id="' + escapeHTML(id) + '">Edit</button><button type="button" class="danger" data-game-action="delete" data-game-id="' + escapeHTML(id) + '">Delete</button></div></div>'
         : '<span class="game-card-arrow" aria-hidden="true">↗</span>';
 
     return '<article class="game-card game-list-card" data-item-id="' + escapeHTML(id) + '">' +
-        '<button type="button" class="game-card-main" data-item-open="' + escapeHTML(id) + '" aria-label="View details for ' + escapeHTML(name) + '">' +
+        '<div class="game-card-main" data-item-open="' + escapeHTML(id) + '" tabindex="0" role="button" aria-label="View details for ' + escapeHTML(name) + '">' +
         '<span class="game-art">' + art + '</span>' +
         '<span class="game-info"><span class="game-card-heading"><strong>' + escapeHTML(name) +
         '</strong>' + adminControls + '</span>' +
         '<span class="game-card-description">' + escapeHTML(description) + '</span>' +
         '<span class="game-bottom"><span class="category">' + escapeHTML(category) +
-        '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></button>' +
-        '</article>';
+        '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></div></article>';
 }
 function renderGames() {
     const container = $("#gamesContainer");
@@ -925,10 +924,29 @@ async function adminDeleteGame(item) {
     renderApps();
 }
 
+async function chooseOptionalFile(accept, label) {
+    return new Promise((resolve) => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = accept;
+        input.style.position = "fixed";
+        input.style.left = "-10000px";
+        document.body.append(input);
+        input.addEventListener("change", () => {
+            const file = input.files?.[0] || null;
+            input.remove();
+            resolve(file);
+        }, { once: true });
+        input.addEventListener("cancel", () => {
+            input.remove();
+            resolve(null);
+        }, { once: true });
+        input.click();
+    });
+}
+
 async function adminEditGame(item) {
-    if (!isSuperAdmin()) {
-        throw new Error("Only the Super Admin can edit games.");
-    }
+    if (!isSuperAdmin()) throw new Error("Only the Super Admin can edit games.");
     const name = window.prompt("Game / App name:", item.name || item.title || "");
     if (name === null) return;
     if (!name.trim()) { alert("Name cannot be empty."); return; }
@@ -938,23 +956,113 @@ async function adminEditGame(item) {
     if (category === null) return;
     const allowed = ["Action", "Adventure", "Racing", "Puzzle", "Other"];
     if (!allowed.includes(category.trim())) { alert("Please enter a valid category."); return; }
-    await updateDoc(doc(db, "games", item.id), {
+
+    const replaceIcon = window.confirm("Do you also want to replace the game icon? Press Cancel to keep the current icon.");
+    let iconFile = null;
+    if (replaceIcon) iconFile = await chooseOptionalFile("image/*", "Choose game icon");
+    if (replaceIcon && !iconFile) return;
+    if (iconFile && (!iconFile.type.startsWith("image/") || iconFile.size > 10 * 1024 * 1024)) {
+        throw new Error("Choose an image no larger than 10 MB.");
+    }
+
+    const replacePackage = window.confirm("Do you also want to replace the game package file? Press Cancel to keep the current package.");
+    let packageFile = null;
+    if (replacePackage) packageFile = await chooseOptionalFile("*/*", "Choose game package");
+    if (replacePackage && !packageFile) return;
+    if (packageFile && packageFile.size > 50 * 1024 * 1024) {
+        throw new Error("The package must be 50 MB or smaller.");
+    }
+
+    const updates = {
         name: name.trim(),
         description: description.trim(),
         category: category.trim(),
         updatedAt: serverTimestamp(),
         updatedBy: auth.currentUser.uid
-    });
-    Object.assign(item, { name: name.trim(), description: description.trim(), category: category.trim() });
+    };
+    const uploadFiles = [];
+    if (iconFile) uploadFiles.push({ kind: "icon", name: iconFile.name, size: iconFile.size });
+    if (packageFile) uploadFiles.push({ kind: "package", name: packageFile.name, size: packageFile.size });
+    let oldPathsToRemove = [];
+
+    if (uploadFiles.length) {
+        const signedBatch = await createSignedUploadBatch(uploadFiles);
+        const tasks = signedBatch.uploads.map((entry) => {
+            const file = entry.kind === "icon" ? iconFile : packageFile;
+            return uploadFileWithProgress(file, entry, file.name);
+        });
+        const urls = await Promise.all(tasks);
+        for (let i = 0; i < signedBatch.uploads.length; i++) {
+            const entry = signedBatch.uploads[i];
+            if (entry.kind === "icon") {
+                updates.imageUrl = urls[i];
+                updates.iconFileName = iconFile.name;
+                const oldIconPath = getSupabaseObjectPath(item.imageUrl);
+                if (oldIconPath) oldPathsToRemove.push(oldIconPath);
+            } else {
+                updates.downloadUrl = urls[i];
+                updates.packageStorageUrl = urls[i];
+                updates.storageProvider = "supabase";
+                updates.storageBucket = "uikimodder-files";
+                updates.storagePath = entry.path;
+                updates.fileName = packageFile.name;
+                updates.fileSize = packageFile.size;
+                if (item.storagePath) oldPathsToRemove.push(item.storagePath);
+            }
+        }
+    }
+
+    await updateDoc(doc(db, "games", item.id), updates);
+    Object.assign(item, updates, { updatedAt: new Date() });
     try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
     renderGames();
     renderApps();
+    if (oldPathsToRemove.length) await cleanupSupabaseUploads([...new Set(oldPathsToRemove)]);
+    alert("Game updated successfully.");
 }
 
+function getSupabaseObjectPath(url) {
+    const marker = "/storage/v1/object/public/uikimodder-files/";
+    const value = String(url || "");
+    const index = value.indexOf(marker);
+    if (index < 0) return "";
+    return value.slice(index + marker.length).split("/").map((part) => {
+        try { return decodeURIComponent(part); } catch { return part; }
+    }).join("/");
+}
+
+async function adminDeleteGame(item) {
+    if (!isSuperAdmin()) throw new Error("Only the Super Admin can delete games.");
+    if (!window.confirm('Delete "' + (item.name || item.title || "this item") + '" permanently?')) return;
+    const paths = [String(item.storagePath || ""), getSupabaseObjectPath(item.imageUrl)]
+        .filter((path) => path && path.startsWith("published/" + auth.currentUser.uid + "/"));
+    await deleteDoc(doc(db, "games", item.id));
+    allGames = allGames.filter((entry) => entry.id !== item.id);
+    try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
+    renderGames();
+    renderApps();
+    if (paths.length) await cleanupSupabaseUploads([...new Set(paths)]);
+    alert("Game deleted from the library.");
+}
 function initializeGameControls() {
     ["#gamesContainer", "#appsContainer"].forEach((selector) => {
         const container = $(selector);
         container?.addEventListener("click", async (event) => {
+            const menuTrigger = event.target.closest("[data-game-menu]");
+            if (menuTrigger) {
+                event.preventDefault();
+                event.stopPropagation();
+                const id = menuTrigger.dataset.gameMenu;
+                const panel = container.querySelector('[data-game-menu-panel="' + CSS.escape(id) + '"]');
+                const willOpen = panel?.classList.contains("hidden");
+                container.querySelectorAll(".game-admin-menu").forEach((menu) => menu.classList.add("hidden"));
+                container.querySelectorAll("[data-game-menu]").forEach((button) => button.setAttribute("aria-expanded", "false"));
+                if (panel && willOpen) {
+                    panel.classList.remove("hidden");
+                    menuTrigger.setAttribute("aria-expanded", "true");
+                }
+                return;
+            }
             const actionButton = event.target.closest("[data-game-action]");
             if (actionButton) {
                 event.preventDefault();
@@ -962,8 +1070,9 @@ function initializeGameControls() {
                 const item = allGames.find((entry) => String(entry.id) === String(actionButton.dataset.gameId));
                 if (!item) return;
                 const action = actionButton.dataset.gameAction;
-                actionButton.disabled = true;
+                container.querySelectorAll(".game-admin-menu").forEach((menu) => menu.classList.add("hidden"));
                 try {
+                    actionButton.disabled = true;
                     if (action === "edit") await adminEditGame(item);
                     if (action === "delete") await adminDeleteGame(item);
                 } catch (error) {
@@ -977,6 +1086,18 @@ function initializeGameControls() {
             const openButton = event.target.closest("[data-item-open]");
             if (openButton) showItemDetails(openButton.dataset.itemOpen);
         });
+        container?.addEventListener("keydown", (event) => {
+            const openButton = event.target.closest("[data-item-open]");
+            if (openButton && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+                showItemDetails(openButton.dataset.itemOpen);
+            }
+        });
+    });
+    document.addEventListener("click", (event) => {
+        if (event.target.closest(".game-admin-menu-wrap")) return;
+        document.querySelectorAll(".game-admin-menu").forEach((menu) => menu.classList.add("hidden"));
+        document.querySelectorAll("[data-game-menu]").forEach((button) => button.setAttribute("aria-expanded", "false"));
     });
     $("#searchInput")?.addEventListener("input", renderGames);
     document.querySelectorAll(".category-btn").forEach((button) => {
