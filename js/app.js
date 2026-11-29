@@ -986,7 +986,7 @@ async function adminEditGame(item) {
     let oldPathsToRemove = [];
 
     if (uploadFiles.length) {
-        const signedBatch = await createSignedUploadBatch(uploadFiles);
+        const signedBatch = await createSignedUploadBatch(uploadFiles, "edit");
         const tasks = signedBatch.uploads.map((entry) => {
             const file = entry.kind === "icon" ? iconFile : packageFile;
             return uploadFileWithProgress(file, entry, file.name);
@@ -1041,8 +1041,8 @@ async function adminDeleteGame(item) {
     try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
     renderGames();
     renderApps();
-    if (paths.length) await cleanupSupabaseUploads([...new Set(paths)]);
-    alert("Game deleted from the library.");
+    if (paths.length) await cleanupSupabaseUploads([...new Set(paths)], true);
+    alert("Game deleted from the library and its stored files were removed.");
 }
 function initializeGameControls() {
     ["#gamesContainer", "#appsContainer"].forEach((selector) => {
@@ -1134,12 +1134,12 @@ async function makeUploadOptimizedIcon(file) {
     }
 }
 
-async function createSignedUploadBatch(files) {
+async function createSignedUploadBatch(files, action = "upload") {
     const user = auth.currentUser;
     if (!user) throw new Error("Please sign in again before uploading.");
     const token = await user.getIdToken();
     const { data, error } = await supabase.functions.invoke("create-game-upload", {
-        body: { files },
+        body: { files, action },
         headers: { Authorization: "Bearer " + token }
     });
     if (error) {
@@ -1216,7 +1216,7 @@ function uploadFileWithProgress(file, signedUpload, label, onProgress) {
     });
 }
 
-async function cleanupSupabaseUploads(paths) {
+async function cleanupSupabaseUploads(paths, strict = false) {
     if (!paths?.length || !auth.currentUser) return;
     try {
         const token = await auth.currentUser.getIdToken();
@@ -1225,7 +1225,8 @@ async function cleanupSupabaseUploads(paths) {
             headers: { Authorization: "Bearer " + token }
         });
     } catch (error) {
-        console.warn("Could not clean up incomplete upload objects:", error);
+        console.warn("Could not clean up uploaded objects:", error);
+        if (strict) throw error;
     }
 }
 
