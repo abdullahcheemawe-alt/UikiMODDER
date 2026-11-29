@@ -753,7 +753,7 @@ function showProfile(user = auth.currentUser) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function performSignOut() {
+async async function performSignOut() {
     try {
         await signOut(auth);
         setStatus($("#authStatus"), "");
@@ -819,7 +819,7 @@ function renderGames() {
     }
 }
 
-async function loadGames() {
+async async function loadGames() {
     const container = $("#gamesContainer");
     if (!container || container.dataset.loading === "true") return;
 
