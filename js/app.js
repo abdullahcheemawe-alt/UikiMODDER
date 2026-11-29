@@ -546,7 +546,7 @@ async function sendPublicMessage(user, text) {
         text: clean,
         authorUid: user.uid,
         authorName: getSupportAuthorName(user),
-        role: currentUserIsAdmin ? "admin" : "member",
+        role: (isSuperAdmin(user) || currentUserIsAdmin) ? "admin" : "member",
         createdAt: serverTimestamp()
     });
 }
