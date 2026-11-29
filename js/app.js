@@ -898,32 +898,6 @@ async function loadGames() {
     }
 }
 
-async function adminDeleteGame(item) {
-    if (!isSuperAdmin()) {
-        throw new Error("Only the Super Admin can delete games.");
-    }
-    const name = item.name || item.title || "this item";
-    if (!window.confirm('Delete "' + name + '" permanently? This cannot be undone.')) return;
-    const paths = [];
-    const packagePath = String(item.storagePath || "");
-    if (packagePath.startsWith("published/" + auth.currentUser.uid + "/")) paths.push(packagePath);
-    const imageUrl = String(item.imageUrl || "");
-    const bucketMarker = "/storage/v1/object/public/uikimodder-files/";
-    const imageAt = imageUrl.indexOf(bucketMarker);
-    if (imageAt >= 0) {
-        const encoded = imageUrl.slice(imageAt + bucketMarker.length).split("/").map((part) => {
-            try { return decodeURIComponent(part); } catch { return part; }
-        }).join("/");
-        if (encoded.startsWith("published/" + auth.currentUser.uid + "/")) paths.push(encoded);
-    }
-    await deleteDoc(doc(db, "games", item.id));
-    if (paths.length) await cleanupSupabaseUploads([...new Set(paths)]);
-    allGames = allGames.filter((entry) => entry.id !== item.id);
-    try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
-    renderGames();
-    renderApps();
-}
-
 async function chooseOptionalFile(accept, label) {
     return new Promise((resolve) => {
         const input = document.createElement("input");
