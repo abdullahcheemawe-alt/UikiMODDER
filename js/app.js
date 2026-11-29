@@ -771,7 +771,7 @@ function renderItemCard(item, typeLabel) {
     const image = item.imageUrl || item.iconUrl || item.thumbnail || item.image || "";
     const category = typeLabel === "APP" ? "App" : (item.category || "Other");
     const art = image
-        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="lazy" decoding="async" onerror="this.style.display=\\'none\\'">'
+        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="lazy" decoding="async">'
         : '<span aria-hidden="true">' + (typeLabel === "APP" ? "▦" : "🎮") + '</span>';
     const adminControls = isSuperAdmin()
         ? '<div class="game-admin-menu-wrap"><button type="button" class="game-admin-menu-trigger" aria-label="Game options" aria-expanded="false" data-game-menu="' + escapeHTML(id) + '">⋮</button><div class="game-admin-menu hidden" data-game-menu-panel="' + escapeHTML(id) + '"><button type="button" data-game-action="edit" data-game-id="' + escapeHTML(id) + '">Edit</button><button type="button" class="danger" data-game-action="delete" data-game-id="' + escapeHTML(id) + '">Delete</button></div></div>'
