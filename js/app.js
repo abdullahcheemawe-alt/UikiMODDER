@@ -297,11 +297,11 @@ function getSupportAuthorName(user) {
     return rawName.slice(0, 40) || "UIKIMODDER Member";
 }
 
-async function isSuperAdmin(user = auth.currentUser) {
+function isSuperAdmin(user = auth.currentUser) {
     return (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com";
 }
 
-function checkCurrentUserAdmin(user) {
+async function checkCurrentUserAdmin(user) {
     if (!user) return false;
     const email = String(user.email || "").toLowerCase();
     if (email === "abdullahcheemakv@gmail.com") return true;
@@ -785,7 +785,7 @@ function renderItemCard(item, typeLabel) {
         '<span class="game-card-description">' + escapeHTML(description) + '</span>' +
         '<span class="game-bottom"><span class="category">' + escapeHTML(category) +
         '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></button>' +
-        (currentUserIsAdmin ? '' : '') + '</article>';
+        '</article>';
 }
 function renderGames() {
     const container = $("#gamesContainer");
@@ -926,7 +926,7 @@ async function adminDeleteGame(item) {
 }
 
 async function adminEditGame(item) {
-    if ((auth.currentUser?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") {
+    if (!isSuperAdmin()) {
         throw new Error("Only the Super Admin can edit games.");
     }
     const name = window.prompt("Game / App name:", item.name || item.title || "");
