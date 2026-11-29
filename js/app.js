@@ -1550,7 +1550,89 @@ function initializeAuthentication() {
     });
 }
 
+function initializeUploadSelects() {
+    ["itemType", "gameCategory"].forEach((id) => {
+        const select = document.getElementById(id);
+        if (!select || select.dataset.customized === "true") return;
+        select.dataset.customized = "true";
+        const wrap = document.createElement("div");
+        wrap.className = "uiki-select";
+        wrap.dataset.selectId = id;
+        select.parentNode.insertBefore(wrap, select);
+        wrap.appendChild(select);
+        select.classList.add("uiki-native-select");
+
+        const trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "uiki-select-trigger";
+        trigger.setAttribute("aria-haspopup", "listbox");
+        trigger.setAttribute("aria-expanded", "false");
+        const label = document.createElement("span");
+        label.className = "uiki-select-value";
+        const arrow = document.createElement("span");
+        arrow.className = "uiki-select-chevron";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "⌄";
+        trigger.append(label, arrow);
+
+        const menu = document.createElement("div");
+        menu.className = "uiki-select-menu hidden";
+        menu.setAttribute("role", "listbox");
+        menu.tabIndex = -1;
+        Array.from(select.options).forEach((option) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "uiki-select-option";
+            item.textContent = option.textContent.trim();
+            item.setAttribute("role", "option");
+            item.setAttribute("aria-selected", option.value === select.value ? "true" : "false");
+            item.disabled = option.disabled;
+            item.addEventListener("click", () => {
+                select.value = option.value;
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+                sync();
+                close();
+            });
+            menu.appendChild(item);
+        });
+        wrap.append(trigger, menu);
+
+        function sync() {
+            const chosen = select.options[select.selectedIndex];
+            label.textContent = chosen ? chosen.textContent.trim() : "Choose an option";
+            label.classList.toggle("is-placeholder", !select.value);
+            menu.querySelectorAll(".uiki-select-option").forEach((item, index) => {
+                item.setAttribute("aria-selected", select.options[index].value === select.value ? "true" : "false");
+            });
+        }
+        function close() {
+            menu.classList.add("hidden");
+            trigger.setAttribute("aria-expanded", "false");
+            trigger.classList.remove("is-open");
+        }
+        trigger.addEventListener("click", () => {
+            const opening = menu.classList.contains("hidden");
+            document.querySelectorAll(".uiki-select-menu").forEach((node) => node.classList.add("hidden"));
+            document.querySelectorAll(".uiki-select-trigger").forEach((node) => {
+                node.setAttribute("aria-expanded", "false");
+                node.classList.remove("is-open");
+            });
+            if (opening) {
+                menu.classList.remove("hidden");
+                trigger.setAttribute("aria-expanded", "true");
+                trigger.classList.add("is-open");
+            }
+        });
+        select.addEventListener("change", sync);
+        document.addEventListener("click", (event) => {
+            if (!wrap.contains(event.target)) close();
+        });
+        sync();
+    });
+}
+
 function initializeWebsite() {
+    initializeUploadSelects();
     initializeNavigation();
     initializeSupportBoard();
     initializeAuthentication();
