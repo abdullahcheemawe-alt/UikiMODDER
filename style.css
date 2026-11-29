@@ -3509,62 +3509,35 @@ body { padding-bottom: 92px; }
 }
 
 
-/* Super Admin-only controls on game and app cards */
-.game-list-card {
-    display: block;
-    padding: 0;
-    overflow: hidden;
-}
+
+/* Super Admin game-card three-dot menu */
+.game-list-card { display:block; padding:0; overflow:visible; }
 .game-card-main {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    align-items: center;
-    gap: 16px;
-    padding: 14px;
-    border: 0;
-    color: inherit;
-    text-align: left;
-    background: transparent;
-    font: inherit;
-    cursor: pointer;
+    display:flex; width:100%; min-width:0; align-items:center; gap:16px;
+    padding:14px; color:inherit; text-align:left; cursor:pointer;
 }
-.game-card-main:focus-visible {
-    outline: 2px solid var(--cyan);
-    outline-offset: -3px;
+.game-card-main:focus-visible { outline:2px solid var(--cyan); outline-offset:-3px; border-radius:16px; }
+.game-admin-menu-wrap { position:relative; display:inline-flex; flex:0 0 auto; }
+.game-admin-menu-trigger {
+    display:grid; place-items:center; width:38px; height:38px; padding:0;
+    border:1px solid rgba(0,230,255,.28); border-radius:50%;
+    color:#79efff; background:rgba(0,220,255,.08); font-size:25px;
+    line-height:1; cursor:pointer;
 }
-.game-admin-actions {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 6px;
+.game-admin-menu {
+    position:absolute; z-index:30; top:43px; right:0; min-width:132px;
+    display:grid; gap:3px; padding:6px; border:1px solid rgba(125,155,235,.25);
+    border-radius:12px; background:#101831; box-shadow:0 12px 30px rgba(0,0,0,.42);
 }
-.game-admin-actions button {
-    min-height: 30px;
-    padding: 6px 9px;
-    border-radius: 9px;
-    font-size: 9px;
-    font-weight: 900;
-    letter-spacing: .35px;
-    cursor: pointer;
+.game-admin-menu.hidden { display:none !important; }
+.game-admin-menu button {
+    width:100%; padding:10px 12px; border:0; border-radius:8px;
+    color:#eaf5ff; background:transparent; text-align:left;
+    font:inherit; font-size:12px; font-weight:800; cursor:pointer;
 }
-.game-admin-edit {
-    border: 1px solid rgba(0, 230, 255, .35);
-    color: #7cefff;
-    background: rgba(0, 220, 255, .09);
-}
-.game-admin-delete {
-    border: 1px solid rgba(255, 100, 130, .35);
-    color: #ff9aaa;
-    background: rgba(255, 80, 110, .09);
-}
-.game-admin-actions button:disabled {
-    opacity: .55;
-    cursor: wait;
-}
-@media (max-width: 520px) {
-    .game-card-main { gap: 11px; padding: 11px; }
-    .game-admin-actions { gap: 4px; }
-    .game-admin-actions button { min-height: 27px; padding: 5px 7px; font-size: 8px; }
-    .game-card-heading { align-items: flex-start; }
+.game-admin-menu button:hover { background:rgba(0,220,255,.1); }
+.game-admin-menu button.danger { color:#ff91a3; }
+@media(max-width:520px) {
+    .game-card-main { gap:11px; padding:11px; }
+    .game-admin-menu-trigger { width:34px; height:34px; }
 }
