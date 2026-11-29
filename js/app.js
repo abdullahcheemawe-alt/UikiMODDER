@@ -297,7 +297,11 @@ function getSupportAuthorName(user) {
     return rawName.slice(0, 40) || "UIKIMODDER Member";
 }
 
-async function checkCurrentUserAdmin(user) {
+async function isSuperAdmin(user = auth.currentUser) {
+    return (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com";
+}
+
+function checkCurrentUserAdmin(user) {
     if (!user) return false;
     const email = String(user.email || "").toLowerCase();
     if (email === "abdullahcheemakv@gmail.com") return true;
@@ -769,7 +773,7 @@ function renderItemCard(item, typeLabel) {
     const art = image
         ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="eager" decoding="async" fetchpriority="low" onerror="this.style.display=\\'none\\'">'
         : '<span aria-hidden="true">' + (typeLabel === "APP" ? "▦" : "🎮") + '</span>';
-    const adminControls = currentUserIsAdmin
+    const adminControls = isSuperAdmin()
         ? '<span class="game-admin-actions"><button type="button" class="game-admin-edit" data-game-action="edit" data-game-id="' + escapeHTML(id) + '">EDIT</button><button type="button" class="game-admin-delete" data-game-action="delete" data-game-id="' + escapeHTML(id) + '">DELETE</button></span>'
         : '<span class="game-card-arrow" aria-hidden="true">↗</span>';
 
@@ -896,7 +900,7 @@ async function loadGames() {
 }
 
 async function adminDeleteGame(item) {
-    if ((auth.currentUser?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") {
+    if (!isSuperAdmin()) {
         throw new Error("Only the Super Admin can delete games.");
     }
     const name = item.name || item.title || "this item";
