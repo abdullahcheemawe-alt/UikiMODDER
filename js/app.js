@@ -25,6 +25,7 @@ import {
     doc,
     getDoc,
     updateDoc,
+    deleteDoc,
     onSnapshot,
     query,
     orderBy,
@@ -766,19 +767,22 @@ function renderItemCard(item, typeLabel) {
     const image = item.imageUrl || item.iconUrl || item.thumbnail || item.image || "";
     const category = typeLabel === "APP" ? "App" : (item.category || "Other");
     const art = image
-        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="eager" decoding="async" fetchpriority="low" onerror="this.style.display=\'none\'">'
+        ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="eager" decoding="async" fetchpriority="low" onerror="this.style.display=\\'none\\'">'
         : '<span aria-hidden="true">' + (typeLabel === "APP" ? "▦" : "🎮") + '</span>';
+    const adminControls = currentUserIsAdmin
+        ? '<span class="game-admin-actions"><button type="button" class="game-admin-edit" data-game-action="edit" data-game-id="' + escapeHTML(id) + '">EDIT</button><button type="button" class="game-admin-delete" data-game-action="delete" data-game-id="' + escapeHTML(id) + '">DELETE</button></span>'
+        : '<span class="game-card-arrow" aria-hidden="true">↗</span>';
 
-    return '<button type="button" class="game-card game-list-card" data-item-id="' +
-        escapeHTML(id) + '" aria-label="View details for ' + escapeHTML(name) + '">' +
+    return '<article class="game-card game-list-card" data-item-id="' + escapeHTML(id) + '">' +
+        '<button type="button" class="game-card-main" data-item-open="' + escapeHTML(id) + '" aria-label="View details for ' + escapeHTML(name) + '">' +
         '<span class="game-art">' + art + '</span>' +
         '<span class="game-info"><span class="game-card-heading"><strong>' + escapeHTML(name) +
-        '</strong><span class="game-card-arrow" aria-hidden="true">↗</span></span>' +
+        '</strong>' + adminControls + '</span>' +
         '<span class="game-card-description">' + escapeHTML(description) + '</span>' +
         '<span class="game-bottom"><span class="category">' + escapeHTML(category) +
-        '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></button>';
+        '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></button>' +
+        (currentUserIsAdmin ? '' : '') + '</article>';
 }
-
 function renderGames() {
     const container = $("#gamesContainer");
     const empty = $("#emptyState");
@@ -891,12 +895,83 @@ async function loadGames() {
     }
 }
 
+async function adminDeleteGame(item) {
+    if ((auth.currentUser?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") {
+        throw new Error("Only the Super Admin can delete games.");
+    }
+    const name = item.name || item.title || "this item";
+    if (!window.confirm('Delete "' + name + '" permanently? This cannot be undone.')) return;
+    const paths = [];
+    const packagePath = String(item.storagePath || "");
+    if (packagePath.startsWith("published/" + auth.currentUser.uid + "/")) paths.push(packagePath);
+    const imageUrl = String(item.imageUrl || "");
+    const bucketMarker = "/storage/v1/object/public/uikimodder-files/";
+    const imageAt = imageUrl.indexOf(bucketMarker);
+    if (imageAt >= 0) {
+        const encoded = imageUrl.slice(imageAt + bucketMarker.length).split("/").map((part) => {
+            try { return decodeURIComponent(part); } catch { return part; }
+        }).join("/");
+        if (encoded.startsWith("published/" + auth.currentUser.uid + "/")) paths.push(encoded);
+    }
+    await deleteDoc(doc(db, "games", item.id));
+    if (paths.length) await cleanupSupabaseUploads([...new Set(paths)]);
+    allGames = allGames.filter((entry) => entry.id !== item.id);
+    try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
+    renderGames();
+    renderApps();
+}
+
+async function adminEditGame(item) {
+    if ((auth.currentUser?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") {
+        throw new Error("Only the Super Admin can edit games.");
+    }
+    const name = window.prompt("Game / App name:", item.name || item.title || "");
+    if (name === null) return;
+    if (!name.trim()) { alert("Name cannot be empty."); return; }
+    const description = window.prompt("Description:", item.description || "");
+    if (description === null) return;
+    const category = window.prompt("Category (Action, Adventure, Racing, Puzzle, Other):", item.category || "Other");
+    if (category === null) return;
+    const allowed = ["Action", "Adventure", "Racing", "Puzzle", "Other"];
+    if (!allowed.includes(category.trim())) { alert("Please enter a valid category."); return; }
+    await updateDoc(doc(db, "games", item.id), {
+        name: name.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        updatedAt: serverTimestamp(),
+        updatedBy: auth.currentUser.uid
+    });
+    Object.assign(item, { name: name.trim(), description: description.trim(), category: category.trim() });
+    try { localStorage.setItem(GAME_CACHE_KEY, JSON.stringify(allGames)); } catch {}
+    renderGames();
+    renderApps();
+}
+
 function initializeGameControls() {
     ["#gamesContainer", "#appsContainer"].forEach((selector) => {
         const container = $(selector);
-        container?.addEventListener("click", (event) => {
-            const card = event.target.closest("[data-item-id]");
-            if (card) showItemDetails(card.dataset.itemId);
+        container?.addEventListener("click", async (event) => {
+            const actionButton = event.target.closest("[data-game-action]");
+            if (actionButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                const item = allGames.find((entry) => String(entry.id) === String(actionButton.dataset.gameId));
+                if (!item) return;
+                const action = actionButton.dataset.gameAction;
+                actionButton.disabled = true;
+                try {
+                    if (action === "edit") await adminEditGame(item);
+                    if (action === "delete") await adminDeleteGame(item);
+                } catch (error) {
+                    console.error("Admin game action failed:", error);
+                    alert("Action failed: " + (error.message || "Please try again."));
+                } finally {
+                    actionButton.disabled = false;
+                }
+                return;
+            }
+            const openButton = event.target.closest("[data-item-open]");
+            if (openButton) showItemDetails(openButton.dataset.itemOpen);
         });
     });
     $("#searchInput")?.addEventListener("input", renderGames);
@@ -909,7 +984,6 @@ function initializeGameControls() {
         });
     });
 }
-
 
 
 async function makeUploadOptimizedIcon(file) {
