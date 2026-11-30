@@ -26,7 +26,6 @@ import {
     getDoc,
     updateDoc,
     deleteDoc,
-    runTransaction,
     onSnapshot,
     query,
     orderBy,
@@ -153,11 +152,6 @@ function setActiveBottomTab(view) {
 }
 
 function hideMainViews() {
-    if (detailDownloadCountUnsubscribe) {
-        detailDownloadCountUnsubscribe();
-        detailDownloadCountUnsubscribe = null;
-    }
-    activeDetailItemId = null;
     if (typeof stopDirectMessageListeners === "function") stopDirectMessageListeners();
     if (supportPostsUnsubscribe) {
         supportPostsUnsubscribe();
@@ -208,9 +202,6 @@ function renderApps() {
 }
 
 let detailReturnView = "games";
-let detailDownloadCountUnsubscribe = null;
-let activeDetailItemId = null;
-
 function formatPackageSize(bytes) {
     const size = Number(bytes);
     if (!Number.isFinite(size) || size <= 0) return "Not listed";
@@ -232,24 +223,15 @@ function showItemDetails(itemId) {
     const description = item.description || "More information about this item will be added soon.";
     const type = String(item.type || "game").toLowerCase() === "app" ? "APP" : "GAME";
     const category = type === "APP" ? "Application" : (item.category || "Other");
+    const packageName = item.fileName || item.iconFileName || "Download package";
     const download = getSafeExternalUrl(item.downloadUrl || item.packageStorageUrl || item.fileUrl || item.url || item.downloadURL || "");
 
-    activeDetailItemId = item.id;
     $("#detailName").textContent = name;
     $("#detailTypeBadge").textContent = type;
     $("#detailCategory").textContent = category;
     $("#detailFileSize").textContent = formatPackageSize(item.fileSize);
-    $("#detailDownloadCount").textContent = String(Math.max(0, Number(item.downloads) || 0));
+    $("#detailFileType").textContent = packageName.length > 24 ? packageName.slice(0, 21) + "…" : packageName;
     $("#detailDescription").textContent = description;
-
-    detailDownloadCountUnsubscribe = onSnapshot(doc(db, "games", item.id), (snapshot) => {
-        if (!snapshot.exists() || activeDetailItemId !== item.id) return;
-        const latestCount = Math.max(0, Number(snapshot.data().downloads) || 0);
-        item.downloads = latestCount;
-        $("#detailDownloadCount").textContent = latestCount.toLocaleString();
-    }, (error) => {
-        console.warn("Download count could not be refreshed:", error);
-    });
 
     const cover = $("#detailCoverImage");
     const icon = $("#detailAppIcon");
@@ -285,23 +267,7 @@ function showItemDetails(itemId) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function recordDownloadRequest(itemId) {
-    if (!itemId) return;
-    const gameRef = doc(db, "games", itemId);
-    await runTransaction(db, async (transaction) => {
-        const snapshot = await transaction.get(gameRef);
-        if (!snapshot.exists()) throw new Error("This game is no longer available.");
-        const currentCount = Math.max(0, Number(snapshot.data().downloads) || 0);
-        transaction.update(gameRef, { downloads: currentCount + 1 });
-    });
-}
-
 function returnFromItemDetails() {
-    if (detailDownloadCountUnsubscribe) {
-        detailDownloadCountUnsubscribe();
-        detailDownloadCountUnsubscribe = null;
-    }
-    activeDetailItemId = null;
     if (detailReturnView === "apps") showApps();
     else showStore();
 }
@@ -890,7 +856,6 @@ async function loadGames() {
                 packageStorageUrl: game.packageStorageUrl || "",
                 fileName: game.fileName || "",
                 fileSize: Number(game.fileSize || 0),
-                downloads: Math.max(0, Number(game.downloads) || 0),
                 active: game.active !== false,
                 published: game.published !== false
             }));
@@ -1270,14 +1235,6 @@ function initializeNavigation() {
     });
 
     $("#detailBackBtn")?.addEventListener("click", returnFromItemDetails);
-    $("#detailDownloadBtn")?.addEventListener("click", () => {
-        if ($("#detailDownloadBtn")?.classList.contains("is-disabled")) return;
-        const itemId = activeDetailItemId;
-        if (!itemId) return;
-        recordDownloadRequest(itemId).catch((error) => {
-            console.warn("Download request count could not be saved:", error);
-        });
-    });
     $("#loginOpen")?.addEventListener("click", () => openAuthModal("signin"));
     $("#signupOpen")?.addEventListener("click", () => openAuthModal("signup"));
     $("#exploreBtn")?.addEventListener("click", showStore);
