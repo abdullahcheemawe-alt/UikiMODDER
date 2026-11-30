@@ -27,19 +27,6 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if isOwner();
 
-      // Signed-in users may only increase this game's download counter by exactly one.
-      // All other game fields remain protected by the owner-only rule above.
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloads'])
-        && request.resource.data.downloads is int
-        && (
-          (!('downloads' in resource.data) && request.resource.data.downloads == 1)
-          || (
-            ('downloads' in resource.data)
-            && resource.data.downloads is int
-            && request.resource.data.downloads == resource.data.downloads + 1
-          )
-        );
     }
 
     match /admins/{userId} {
