@@ -761,6 +761,8 @@ function showProfile(user = auth.currentUser) {
     $("#profileName").textContent = display;
     $("#profileEmail").textContent = user.email || "Email not available";
     $("#profileInitial").textContent = display.trim().charAt(0).toUpperCase() || "G";
+    const profileCoinBalance = $("#profileCoinBalance");
+    if (profileCoinBalance) profileCoinBalance.textContent = currentCoinBalance.toLocaleString();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1265,6 +1267,7 @@ function initializeNavigation() {
     $("#detailBackBtn")?.addEventListener("click", returnFromItemDetails);
     $("#detailDownloadBtn")?.addEventListener("click", handleItemDownload);
     $("#coinOpen")?.addEventListener("click", showCoins);
+    $("#profileCoinOpen")?.addEventListener("click", showCoins);
     $("#loginOpen")?.addEventListener("click", () => openAuthModal("signin"));
     $("#signupOpen")?.addEventListener("click", () => openAuthModal("signup"));
     $("#exploreBtn")?.addEventListener("click", showStore);
