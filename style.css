@@ -3650,3 +3650,12 @@ body { padding-bottom: 92px; }
 
 /* Six member destinations; admin adds the Upload destination. */
 .bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.bottom-nav.admin-mode{grid-template-columns:repeat(7,minmax(0,1fr))}
+
+/* Compact top coin wallet button — wallet opens from the header, Message stays in bottom navigation. */
+.coin-top-button{display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;min-width:118px;min-height:48px;padding:6px 13px;border:1px solid rgba(0,231,255,.32);border-radius:15px;color:#effaff;background:linear-gradient(115deg,rgba(0,220,245,.15),rgba(111,87,255,.2));box-shadow:0 7px 22px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.08);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.coin-top-button:hover,.coin-top-button:focus-visible{transform:translateY(-1px);border-color:rgba(0,245,255,.72);box-shadow:0 8px 25px rgba(0,220,255,.15);outline:none}
+.coin-top-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;color:#07182c;background:linear-gradient(135deg,#36eff0,#9c82ff);font-size:19px;font-weight:900}
+.coin-top-copy{display:grid;gap:1px}.coin-top-copy small{color:#91a8c9;font-size:8px;font-weight:900;letter-spacing:1px;white-space:nowrap}.coin-top-copy strong{color:#fff;font-size:17px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bottom-nav.admin-mode{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:600px){.coin-top-button{min-width:94px;min-height:42px;gap:7px;padding:5px 9px;border-radius:13px}.coin-top-icon{width:27px;height:27px;flex-basis:27px;font-size:17px}.coin-top-copy small{font-size:7px}.coin-top-copy strong{font-size:15px}.navbar{gap:8px;padding-left:4%;padding-right:4%}.navbar .logo{font-size:18px}.nav-buttons{gap:6px}}
