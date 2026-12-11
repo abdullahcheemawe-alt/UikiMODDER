@@ -3674,3 +3674,10 @@ body { padding-bottom: 92px; }
  .brand-wordmark{font-size:clamp(14px,4.1vw,20px);letter-spacing:-.5px}
  .auth-brand-logo{width:min(100%,190px);max-height:76px}
 }
+
+/* Coin price labels on game and app cards */
+.game-bottom-right{display:inline-flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.coin-price-badge{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid rgba(0,225,245,.26);border-radius:999px;padding:5px 9px;font-size:9px;font-weight:900;letter-spacing:.45px;line-height:1.2}
+.coin-price-badge.is-paid{color:#8df8ff;background:linear-gradient(110deg,rgba(0,213,238,.13),rgba(117,88,255,.15));box-shadow:inset 0 0 12px rgba(0,225,245,.05)}
+.coin-price-badge.is-free{color:#78e6bd;background:rgba(55,215,165,.09);border-color:rgba(80,220,175,.2)}
+@media(max-width:520px){.game-bottom-right{gap:5px}.coin-price-badge{padding:4px 7px;font-size:8px;letter-spacing:.2px}.details-hint{font-size:9px;letter-spacing:.35px}}

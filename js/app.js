@@ -781,6 +781,10 @@ function renderItemCard(item, typeLabel) {
     const description = item.description || "Explore this item on UIKIMODDER.";
     const image = item.imageUrl || item.iconUrl || item.thumbnail || item.image || "";
     const category = typeLabel === "APP" ? "App" : (item.category || "Other");
+    const coinCost = Math.max(0, Math.floor(Number(item.coinCost) || 0));
+    const priceBadge = coinCost > 0
+        ? '<span class="coin-price-badge is-paid"><span aria-hidden="true">✦</span> ' + coinCost.toLocaleString() + ' COINS</span>'
+        : '<span class="coin-price-badge is-free">FREE</span>';
     const art = image
         ? '<img src="' + escapeHTML(image) + '" alt="' + escapeHTML(name) + '" loading="lazy" decoding="async">'
         : '<span aria-hidden="true">' + (typeLabel === "APP" ? "▦" : "🎮") + '</span>';
@@ -795,7 +799,7 @@ function renderItemCard(item, typeLabel) {
         '</strong>' + adminControls + '</span>' +
         '<span class="game-card-description">' + escapeHTML(description) + '</span>' +
         '<span class="game-bottom"><span class="category">' + escapeHTML(category) +
-        '</span><span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></div></article>';
+        '</span><span class="game-bottom-right">' + priceBadge + '<span class="details-hint">VIEW DETAILS&nbsp; ›</span></span></span></span></div></article>';
 }
 function renderGames() {
     const container = $("#gamesContainer");
