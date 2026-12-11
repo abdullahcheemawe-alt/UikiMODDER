@@ -939,6 +939,10 @@ async function adminEditGame(item) {
     if (description === null) return;
     const category = window.prompt("Category (Action, Adventure, Racing, Puzzle, Other):", item.category || "Other");
     if (category === null) return;
+    const coinCostText = window.prompt("Coin price (0 = free):", String(Math.max(0, Math.floor(Number(item.coinCost) || 0))));
+    if (coinCostText === null) return;
+    const coinCost = Number(coinCostText);
+    if (!Number.isSafeInteger(coinCost) || coinCost < 0 || coinCost > 1000000) { alert("Enter a whole number from 0 to 1,000,000."); return; }
     const allowed = ["Action", "Adventure", "Racing", "Puzzle", "Other"];
     if (!allowed.includes(category.trim())) { alert("Please enter a valid category."); return; }
 
@@ -950,7 +954,11 @@ async function adminEditGame(item) {
         throw new Error("Choose an image no larger than 10 MB.");
     }
 
-    const replacePackage = window.confirm("Do you also want to replace the game package file? Press Cancel to keep the current package.");
+    let replacePackage = window.confirm("Do you also want to replace the game package file? Press Cancel to keep the current package.");
+    if (coinCost > 0 && (item.storageBucket !== "uikimodder-paid-files" || !item.storagePath) && !replacePackage) {
+        alert("To make this item paid, its package must be re-uploaded into protected storage. Select a package file in the next step.");
+        replacePackage = true;
+    }
     let packageFile = null;
     if (replacePackage) packageFile = await chooseOptionalFile("*/*", "Choose game package");
     if (replacePackage && !packageFile) return;
@@ -962,12 +970,13 @@ async function adminEditGame(item) {
         name: name.trim(),
         description: description.trim(),
         category: category.trim(),
+        coinCost,
         updatedAt: serverTimestamp(),
         updatedBy: auth.currentUser.uid
     };
     const uploadFiles = [];
     if (iconFile) uploadFiles.push({ kind: "icon", name: iconFile.name, size: iconFile.size });
-    if (packageFile) uploadFiles.push({ kind: "package", name: packageFile.name, size: packageFile.size, bucket: Math.max(0,Math.floor(Number(item.coinCost)||0))>0 ? "uikimodder-paid-files" : "uikimodder-files" });
+    if (packageFile) uploadFiles.push({ kind: "package", name: packageFile.name, size: packageFile.size, bucket: coinCost>0 ? "uikimodder-paid-files" : "uikimodder-files" });
     let oldPathsToRemove = [];
 
     if (uploadFiles.length) {
