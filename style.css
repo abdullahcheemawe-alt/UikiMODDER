@@ -3659,3 +3659,14 @@ body { padding-bottom: 92px; }
 .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 .bottom-nav.admin-mode{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:600px){.coin-top-button{min-width:94px;min-height:42px;gap:7px;padding:5px 9px;border-radius:13px}.coin-top-icon{width:27px;height:27px;flex-basis:27px;font-size:17px}.coin-top-copy small{font-size:7px}.coin-top-copy strong{font-size:15px}.navbar{gap:8px;padding-left:4%;padding-right:4%}.navbar .logo{font-size:18px}.nav-buttons{gap:6px}}
+
+/* New UIKIMODDER YouTube-style mascot branding */
+.navbar .logo{display:flex;align-items:center;justify-content:flex-start;flex:0 1 330px;min-width:0;max-width:340px;min-height:76px;padding:5px 12px;overflow:hidden}
+.brand-logo-image{display:block;width:100%;max-width:310px;height:64px;object-fit:contain;object-position:left center}
+.auth-logo{display:flex;align-items:center;justify-content:center;margin:0 auto 16px;text-shadow:none}
+.auth-brand-logo{display:block;width:min(100%,230px);height:auto;max-height:92px;object-fit:contain}
+@media(max-width:600px){
+ .navbar .logo{flex:0 1 54%;max-width:calc(100% - 112px);min-height:58px;padding:3px 5px}
+ .brand-logo-image{max-width:100%;height:48px;object-position:left center}
+ .auth-brand-logo{width:min(100%,190px);max-height:76px}
+}
