@@ -868,6 +868,9 @@ async function loadGames() {
                 packageStorageUrl: game.packageStorageUrl || "",
                 fileName: game.fileName || "",
                 fileSize: Number(game.fileSize || 0),
+                coinCost: Math.max(0, Math.floor(Number(game.coinCost) || 0)),
+                storagePath: game.storagePath || "",
+                storageBucket: game.storageBucket || "uikimodder-files",
                 active: game.active !== false,
                 published: game.published !== false
             }));
