@@ -1552,6 +1552,7 @@ function initializeAuthentication() {
 
         $("#loginOpen")?.classList.toggle("hidden", loggedIn);
         $("#signupOpen")?.classList.toggle("hidden", loggedIn);
+        $("#coinOpen")?.classList.toggle("hidden", !loggedIn);
         $("#logoutBtn")?.classList.toggle("hidden", !loggedIn);
         $("#bottomNav")?.classList.toggle("hidden", !loggedIn || supportIsOpen);
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
