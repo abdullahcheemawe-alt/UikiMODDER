@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="style.css?v=29">
+    <link rel="stylesheet" href="style.css?v=30">
 </head>
 
 <body>
@@ -55,9 +55,6 @@
 
             <span id="accountWelcome" class="account-welcome hidden" aria-live="polite"></span>
 
-            <button id="supportOpen" class="support-open-btn" type="button" aria-label="Message Us">
-                <span class="support-button-label">Message</span>
-            </button>
 
 </div>
 
@@ -342,6 +339,10 @@
                 </select>
 
 
+                <label for="coinCost">Coin Price</label>
+                <input type="number" id="coinCost" min="0" max="1000000" step="1" value="0" inputmode="numeric">
+                <small class="upload-help">Set 0 for free. Paid packages are stored privately and require a coin purchase.</small>
+
                 <label for="gameIcon">
                     Game Icon
                 </label>
@@ -524,6 +525,9 @@
         </div>
     </section>
 
+    <!-- COIN WALLET VIEW -->
+    <section id="coinsSection" class="secondary-view hidden"><div class="view-heading"><span class="section-label">UIKIMODDER REWARDS</span><h2>Your <span class="gradient-text">Coins.</span></h2><p>Use coins to unlock games and apps.</p></div><section class="coin-wallet-card"><div class="coin-wallet-icon">✦</div><div class="coin-wallet-balance"><span>AVAILABLE BALANCE</span><strong id="coinBalance">100</strong><small>UIKIMODDER Coins</small></div><div class="coin-wallet-decoration">✧</div></section><section class="coin-history-card"><div class="coin-history-heading"><h3>Coin Activity</h3><span>RECENT</span></div><div id="coinHistory" class="coin-history-list"><div class="coin-history-empty">Your coin activity will appear here.</div></div></section><p class="coin-wallet-note">New wallets receive 100 welcome coins. Free games and apps remain free.</p></section>
+
     <!-- PROFILE VIEW -->
     <section id="profileSection" class="secondary-view hidden">
         <div class="view-heading">
@@ -646,6 +650,8 @@
         <button class="bottom-nav-item" data-view="search" type="button">
             <span class="bottom-nav-icon">⌕</span><span>Search</span>
         </button>
+        <button class="bottom-nav-item" data-view="coins" type="button"><span class="bottom-nav-icon">✦</span><span>Coins</span></button>
+        <button class="bottom-nav-item" data-view="support" type="button"><span class="bottom-nav-icon">✉</span><span>Message</span></button>
         <button class="bottom-nav-item" data-view="profile" type="button">
             <span class="bottom-nav-icon">♙</span><span>You</span>
         </button>
@@ -657,6 +663,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=31"></script>
+    <script type="module" src="./js/app.js?v=32"></script>
 </body>
 </html>
