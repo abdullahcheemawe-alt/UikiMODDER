@@ -1248,12 +1248,12 @@ body { padding-bottom: 92px; }
     left: 50%;
     bottom: max(12px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    width: min(560px, calc(100% - 24px));
-    min-height: 76px;
+    width: min(680px, calc(100% - 12px));
+    min-height: 70px;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: center;
-    padding: 8px 10px;
+    padding: 6px 5px;
     border: 1px solid rgba(150,170,255,.16);
     border-radius: 23px;
     background: rgba(12,16,35,.92);
@@ -1263,7 +1263,7 @@ body { padding-bottom: 92px; }
 }
 .bottom-nav-item {
     min-width: 0;
-    min-height: 58px;
+    min-height: 56px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1279,7 +1279,8 @@ body { padding-bottom: 92px; }
     cursor: pointer;
     transition: background .2s ease, color .2s ease, transform .2s ease;
 }
-.bottom-nav-icon { font-size: 22px; line-height: 1; }
+.bottom-nav-icon { font-size: 19px; line-height: 1; }
+.bottom-nav-item { gap: 3px; font-size: 9px; white-space: nowrap; }
 .bottom-nav-item.active {
     color: #eafaff;
     background: linear-gradient(120deg, rgba(0,220,255,.24), rgba(139,92,246,.25));
@@ -3641,3 +3642,11 @@ body { padding-bottom: 92px; }
     .uiki-select-trigger { min-height: 54px; padding: 13px 15px; }
     .uiki-select-menu { max-height: 210px; }
 }
+
+/* UIKIMODDER coin wallet */
+.coin-wallet-card{position:relative;display:flex;align-items:center;gap:18px;overflow:hidden;max-width:760px;margin:24px auto 22px;padding:25px 22px;border:1px solid rgba(0,225,245,.3);border-radius:24px;background:linear-gradient(120deg,rgba(0,190,220,.14),rgba(116,83,220,.2) 60%,rgba(17,24,54,.96));box-shadow:0 18px 50px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)}.coin-wallet-icon{display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;border-radius:20px;color:#06172b;background:linear-gradient(135deg,#35eff0,#9b83ff);font-size:35px;box-shadow:0 8px 28px rgba(0,220,245,.2)}.coin-wallet-balance{display:grid;gap:2px}.coin-wallet-balance span,.coin-history-heading span{color:#72e8f2;font-size:9px;font-weight:900;letter-spacing:1.5px}.coin-wallet-balance strong{color:#f6f8ff;font-size:clamp(34px,9vw,48px);line-height:1.08;font-weight:900}.coin-wallet-balance small{color:#9aa8c9;font-size:11px}.coin-wallet-decoration{position:absolute;right:20px;top:-20px;color:rgba(118,139,255,.16);font-size:130px;pointer-events:none}.coin-history-card{max-width:760px;margin:0 auto;padding:19px;border:1px solid rgba(132,155,220,.16);border-radius:20px;background:rgba(12,19,43,.78)}.coin-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.coin-history-heading h3{margin:0;color:#f1f5ff;font-size:16px}.coin-history-list{display:grid;gap:0}.coin-history-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid rgba(130,150,215,.1)}.coin-history-symbol{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;color:#70efda;background:rgba(60,225,190,.1);font-size:19px;font-weight:900}.coin-history-copy{display:grid;flex:1;gap:3px;min-width:0}.coin-history-copy strong{color:#eaf0ff;font-size:12px}.coin-history-copy small{color:#8391b2;font-size:9px}.coin-history-row>b{font-size:13px}.coin-history-row .is-positive{color:#67e9c4}.coin-history-row .is-negative{color:#ff9aa9}.coin-history-empty,.coin-wallet-note{color:#8794b4;font-size:11px;line-height:1.6}.coin-wallet-note{max-width:760px;margin:14px auto;text-align:center}#detailDownloadBtn:disabled{opacity:.65;pointer-events:none}@media(max-width:520px){.coin-wallet-card{gap:14px;margin:18px 0;padding:20px 16px;border-radius:20px}.coin-wallet-icon{width:54px;height:54px;flex-basis:54px;border-radius:16px;font-size:29px}.coin-history-card{padding:15px}}
+
+@media(max-width:420px){.bottom-nav{width:calc(100% - 10px);padding:5px 3px;border-radius:19px}.bottom-nav-item{min-height:53px;gap:3px;font-size:8px;border-radius:13px}.bottom-nav-icon{font-size:18px}}
+
+/* Six member destinations; admin adds the Upload destination. */
+.bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.bottom-nav.admin-mode{grid-template-columns:repeat(7,minmax(0,1fr))}
