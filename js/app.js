@@ -59,6 +59,7 @@ let dmActiveConversationId = null;
 let dmConversations = [];
 let dmPublicMessagesUnsubscribe = null;
 let activeSupportMode = "private";
+let currentCoinBalance=0, walletTransactions=[], walletBusy=false;
 
 window.firebaseApp = app;
 window.firebaseAuth = auth;
@@ -67,6 +68,13 @@ window.firebaseDB = db;
 window.supabaseClient = supabase;
 
 const $ = (selector) => document.querySelector(selector);
+
+
+async function coinApi(action,payload={}){const user=auth.currentUser;if(!user)throw new Error("Please sign in to use Coins.");const token=await user.getIdToken();const {data,error}=await supabase.functions.invoke("create-game-upload",{body:{action,...payload},headers:{Authorization:"Bearer "+token}});if(error){let msg=error.message||"Coin service failed.";try{const r=error.context;if(r?.clone){const j=await r.clone().json();msg=j?.error||j?.message||msg;}}catch{}throw new Error(msg);}if(!data?.ok)throw new Error(data?.error||"Coin service failed.");return data;}
+function renderCoinBalance(){["#coinBalance","#coinBalanceSmall"].forEach(s=>{const e=$(s);if(e)e.textContent=String(currentCoinBalance);});const el=$("#coinHistory");if(!el)return;el.innerHTML=walletTransactions.length?walletTransactions.map(x=>{const plus=Number(x.amount)>0;return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount)+'</b></div>';}).join(""):'<div class="coin-history-empty">Your coin activity will appear here.</div>';}
+async function refreshCoinWallet(){if(!auth.currentUser||walletBusy)return;walletBusy=true;try{const r=await coinApi("wallet");currentCoinBalance=Number(r.balance)||0;walletTransactions=Array.isArray(r.transactions)?r.transactions:[];renderCoinBalance();}catch(e){console.error("Wallet load:",e);const el=$("#coinHistory");if(el)el.textContent=e.message;}finally{walletBusy=false;}}
+function showCoins(){if(!auth.currentUser)return openAuthModal("signin");hideMainViews();$("#coinsSection")?.classList.remove("hidden");$("#bottomNav")?.classList.remove("hidden");setActiveBottomTab("coins");refreshCoinWallet();window.scrollTo({top:0,behavior:"smooth"});}
+async function handleItemDownload(event){event.preventDefault();const id=$("#detailDownloadBtn")?.dataset.itemId,item=allGames.find(x=>String(x.id)===String(id));if(!item)return;const button=$("#detailDownloadBtn"),note=$("#detailDownloadNote"),cost=Math.max(0,Math.floor(Number(item.coinCost)||0)),original=button.innerHTML;button.disabled=true;button.innerHTML='<span>⌛</span> VERIFYING...';try{if(item.storagePath){const r=await coinApi(cost>0?"purchase":"download",{itemId:item.id});if(Number.isFinite(Number(r.balance)))currentCoinBalance=Number(r.balance);renderCoinBalance();note.style.color="";note.textContent=cost>0?(r.alreadyOwned?"Already purchased. Coins were not deducted again.":cost+" coins used. New balance: "+currentCoinBalance+"."):"Free download verified.";const url=getSafeExternalUrl(r.url);if(!url)throw new Error("Secure download link invalid.");window.location.assign(url);}else{if(cost>0)throw new Error("Paid package needs to be re-uploaded by the admin.");const url=getSafeExternalUrl(item.downloadUrl||item.packageStorageUrl||item.fileUrl||item.url||"");if(!url)throw new Error("Download is not available yet.");window.location.assign(url);}}catch(e){note.textContent=e.message||"Download could not be verified.";note.style.color="#ff8a9d";}finally{button.disabled=false;button.innerHTML=original;}}
 
 function setStatus(element, message, isError = false) {
     if (!element) return;
@@ -167,6 +175,7 @@ function hideMainViews() {
     $("#adminSection")?.classList.add("hidden");
     $("#itemDetailSection")?.classList.add("hidden");
     $("#supportSection")?.classList.add("hidden");
+    $("#coinsSection")?.classList.add("hidden");
 }
 
 function showStore(scroll = true) {
@@ -248,13 +257,15 @@ function showItemDetails(itemId) {
 
     const downloadButton = $("#detailDownloadBtn");
     const downloadNote = $("#detailDownloadNote");
-    if (download) {
+    downloadButton.dataset.itemId=String(item.id);downloadButton.disabled=false;downloadNote.style.color="";
+    const coinCost=Math.max(0,Math.floor(Number(item.coinCost)||0));
+    if (download || item.storagePath) {
         downloadButton.href = download;
         downloadButton.classList.remove("is-disabled");
         downloadButton.removeAttribute("aria-disabled");
         downloadButton.setAttribute("download", item.fileName || "");
-        downloadButton.innerHTML = "<span>⬇</span> DOWNLOAD";
-        downloadNote.textContent = "Your download is ready. The package will open or download through your browser.";
+        downloadButton.innerHTML = coinCost>0 ? "<span>✦</span> BUY FOR "+coinCost+" COINS" : "<span>⬇</span> DOWNLOAD FREE";
+        downloadNote.textContent = coinCost>0 ? "Purchase once with coins. Repeat downloads are free." : "Free download. No coins will be deducted.";
     } else {
         downloadButton.href = "#";
         downloadButton.classList.add("is-disabled");
@@ -316,7 +327,8 @@ async function checkCurrentUserAdmin(user) {
 function showSupportBoard() {
     hideMainViews();
     $("#supportSection")?.classList.remove("hidden");
-    $("#bottomNav")?.classList.add("hidden");
+    $("#bottomNav")?.classList.remove("hidden");
+    setActiveBottomTab("support");
     setSupportMode("private");
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -955,7 +967,7 @@ async function adminEditGame(item) {
     };
     const uploadFiles = [];
     if (iconFile) uploadFiles.push({ kind: "icon", name: iconFile.name, size: iconFile.size });
-    if (packageFile) uploadFiles.push({ kind: "package", name: packageFile.name, size: packageFile.size });
+    if (packageFile) uploadFiles.push({ kind: "package", name: packageFile.name, size: packageFile.size, bucket: Math.max(0,Math.floor(Number(item.coinCost)||0))>0 ? "uikimodder-paid-files" : "uikimodder-files" });
     let oldPathsToRemove = [];
 
     if (uploadFiles.length) {
@@ -973,10 +985,10 @@ async function adminEditGame(item) {
                 const oldIconPath = getSupabaseObjectPath(item.imageUrl);
                 if (oldIconPath) oldPathsToRemove.push(oldIconPath);
             } else {
-                updates.downloadUrl = urls[i];
-                updates.packageStorageUrl = urls[i];
+                updates.downloadUrl = entry.bucket==="uikimodder-files" ? urls[i] : "";
+                updates.packageStorageUrl = entry.bucket==="uikimodder-files" ? urls[i] : "";
                 updates.storageProvider = "supabase";
-                updates.storageBucket = "uikimodder-files";
+                updates.storageBucket = entry.bucket;
                 updates.storagePath = entry.path;
                 updates.fileName = packageFile.name;
                 updates.fileSize = packageFile.size;
@@ -1140,7 +1152,7 @@ function uploadFileWithProgress(file, signedUpload, label, onProgress) {
         // This avoids SDK FileBody/Buffer adapters that can fail on Android.
         const encodedPath = signedUpload.path.split("/").map(encodeURIComponent).join("/");
         const endpoint = "https://netztjoroixlbqntbnxi.supabase.co/storage/v1/object/upload/sign/" +
-            "uikimodder-files/" + encodedPath +
+            (signedUpload.bucket || "uikimodder-files") + "/" + encodedPath +
             "?token=" + encodeURIComponent(signedUpload.token);
 
         const request = new XMLHttpRequest();
@@ -1235,6 +1247,7 @@ function initializeNavigation() {
     });
 
     $("#detailBackBtn")?.addEventListener("click", returnFromItemDetails);
+    $("#detailDownloadBtn")?.addEventListener("click", handleItemDownload);
     $("#loginOpen")?.addEventListener("click", () => openAuthModal("signin"));
     $("#signupOpen")?.addEventListener("click", () => openAuthModal("signup"));
     $("#exploreBtn")?.addEventListener("click", showStore);
@@ -1281,6 +1294,8 @@ function initializeNavigation() {
         const description = $("#gameDescription")?.value.trim();
         const category = $("#gameCategory")?.value;
         const itemType = $("#itemType")?.value || "game";
+        const coinCost=Math.floor(Number($("#coinCost")?.value||0));
+        if(!Number.isSafeInteger(coinCost)||coinCost<0||coinCost>1000000){setStatus($("#uploadStatus"),"Enter a valid coin price from 0 to 1,000,000.",true);return;}
         const iconFile = $("#gameIcon")?.files?.[0];
         const file = $("#gameFile")?.files?.[0];
         if (!name || !description || !category || !iconFile) {
@@ -1317,7 +1332,7 @@ function initializeNavigation() {
         try {
             const optimizedIcon = await makeUploadOptimizedIcon(iconFile);
             const uploadFiles = [{ kind: "icon", name: optimizedIcon.name, size: optimizedIcon.size }];
-            uploadFiles.push({ kind: "package", name: file.name, size: file.size });
+            uploadFiles.push({ kind: "package", name: file.name, size: file.size, bucket: coinCost>0 ? "uikimodder-paid-files" : "uikimodder-files" });
 
             setStatus($("#uploadStatus"), "Preparing secure Supabase upload...");
             const signedBatch = await createSignedUploadBatch(uploadFiles);
@@ -1367,11 +1382,12 @@ function initializeNavigation() {
             const itemId = signedBatch.itemId;
             pendingGameRecord = {
                 name, description, category, type: itemType,
-                downloadUrl: packageDownloadUrl,
-                packageStorageUrl: packageDownloadUrl,
+                downloadUrl: packageUpload.bucket==="uikimodder-files" ? packageDownloadUrl : "",
+                packageStorageUrl: packageUpload.bucket==="uikimodder-files" ? packageDownloadUrl : "",
                 storageProvider: "supabase",
-                storageBucket: "uikimodder-files",
+                storageBucket: packageUpload.bucket,
                 storagePath: packageUpload.path,
+                coinCost,
                 imageUrl: iconUrl,
                 iconFileName: iconFile.name,
                 fileName: file.name,
@@ -1419,6 +1435,8 @@ function initializeNavigation() {
             if (view === "games") showStore();
             if (view === "apps") showApps();
             if (view === "profile") showProfile();
+            if (view === "coins") showCoins();
+            if (view === "support") showSupportBoard();
             if (view === "upload") showAdminUpload();
             if (view === "search") {
                 showStore();
@@ -1522,6 +1540,7 @@ function initializeAuthentication() {
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
 
         currentUserIsAdmin = await checkCurrentUserAdmin(user);
+        if(user) await refreshCoinWallet(); else {currentCoinBalance=0;walletTransactions=[];renderCoinBalance();}
         const isSuperAdmin = (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com";
         const bottomNav = $("#bottomNav");
         $("#adminUploadNav")?.classList.toggle("hidden", !isSuperAdmin);
