@@ -179,6 +179,22 @@ function closeAuthModal() {
     $("#authModal")?.classList.add("hidden");
 }
 
+async function ensureBossUsernameReservation(user) {
+    if (!user || !isSuperAdmin(user)) return;
+    const username = "uikigamer";
+    const usernameRef = doc(db, "usernames", username);
+    await runTransaction(db, async (transaction) => {
+        const usernameSnap = await transaction.get(usernameRef);
+        if (usernameSnap.exists()) {
+            if (usernameSnap.data().uid !== user.uid) {
+                throw new Error("The Boss username @UikiGamer is already reserved by another account.");
+            }
+            return;
+        }
+        transaction.set(usernameRef, { uid: user.uid, username: "UikiGamer" });
+    });
+}
+
 function setAuthMode(mode) {
     const isSignup = mode === "signup";
     $("#nameField")?.classList.toggle("hidden", !isSignup);
@@ -1758,6 +1774,13 @@ function initializeAuthentication() {
         restoreCoinWalletCache(user);
         if(user) void refreshCoinWallet();
         const isBossAccount = isSuperAdmin(user);
+        if (isBossAccount) {
+            void ensureBossUsernameReservation(user).catch((error) => {
+                console.error("Boss username reservation:", error);
+                const status = $("#creatorManageStatus");
+                if (status) status.textContent = error.message || "Could not reserve the Boss username.";
+            });
+        }
         $("#giftAdminToggle")?.classList.toggle("hidden", !isBossAccount);
         $("#giftAdminPanel")?.classList.add("hidden");
         $("#bossCreatorPanel")?.classList.toggle("hidden", !isBossAccount);
