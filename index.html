@@ -282,8 +282,8 @@
 
         <section id="bossCreatorPanel" class="boss-creator-panel hidden">
             <div class="boss-creator-heading"><span class="section-label">BOSS CONTROL</span><h3>Content Creator Access</h3><p>Only the Boss can assign or remove upload-only access.</p></div>
-            <label for="creatorUid">Firebase User UID</label>
-            <input id="creatorUid" type="text" maxlength="128" autocomplete="off" placeholder="Paste the user's Firebase UID">
+            <label for="creatorUid">Account Username</label>
+            <input id="creatorUid" type="text" maxlength="20" autocomplete="off" placeholder="Enter the user's username">
             <div class="boss-creator-actions">
                 <button id="creatorAssignBtn" type="button" class="gift-primary-btn">MAKE CONTENT CREATOR</button>
                 <button id="creatorRemoveBtn" type="button" class="gift-primary-btn">REMOVE ACCESS</button>
@@ -473,6 +473,11 @@
 
                 </div>
 
+                <div id="usernameField" class="hidden">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" maxlength="20" minlength="3" autocomplete="username" placeholder="Create a unique username">
+                    <small class="auth-hint">3–20 characters. Letters, numbers, and underscore only. Each username can be used once.</small>
+                </div>
 
                 <label for="email">
                     Email Address
@@ -702,6 +707,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=46"></script>
+    <script type="module" src="./js/app.js?v=47"></script>
 </body>
 </html>

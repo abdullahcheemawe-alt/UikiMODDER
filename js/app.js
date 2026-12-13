@@ -12,6 +12,7 @@ import {
     signInWithEmailAndPassword,
     createUserWithEmailAndPassword,
     updateProfile,
+    deleteUser,
     signOut
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 
@@ -29,7 +30,8 @@ import {
     onSnapshot,
     query,
     orderBy,
-    limit
+    limit,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 import { supabase, SUPABASE_PUBLISHABLE_KEY } from "./supabase.js?v=3";
@@ -181,6 +183,8 @@ function setAuthMode(mode) {
     const isSignup = mode === "signup";
     $("#nameField")?.classList.toggle("hidden", !isSignup);
     $("#displayName")?.toggleAttribute("required", isSignup);
+    $("#usernameField")?.classList.toggle("hidden", !isSignup);
+    $("#username")?.toggleAttribute("required", isSignup);
 
     document.querySelectorAll(".auth-tab").forEach((tab) => {
         tab.classList.toggle("active", tab.dataset.mode === mode);
@@ -1398,30 +1402,35 @@ function initializeNavigation() {
     $("#giftAdminToggle")?.addEventListener("click", () => { const panel=$("#giftAdminPanel"); if(panel){panel.classList.toggle("hidden"); $("#giftAdminToggle").textContent=panel.classList.contains("hidden")?"＋ CREATE GIFT CODE":"− CLOSE GIFT CODE";} });
     $("#creatorAssignBtn")?.addEventListener("click", async () => {
         if(!isSuperAdmin()) return;
-        const uid=String($("#creatorUid")?.value||"").trim();
+        const username=String($("#creatorUid")?.value||"").trim().toLowerCase();
         const status=$("#creatorManageStatus"),button=$("#creatorAssignBtn");
-        if(!/^[A-Za-z0-9_-]{20,128}$/.test(uid)){if(status)status.textContent="Enter a valid Firebase User UID.";return;}
-        if(uid===auth.currentUser?.uid){if(status)status.textContent="Boss account already has full access.";return;}
+        if(!/^[a-z0-9_]{3,20}$/.test(username)){if(status)status.textContent="Enter a valid username.";return;}
         button.disabled=true;
-        if(status)status.textContent="Assigning Content Creator role...";
+        if(status)status.textContent="Finding account...";
         try{
+            const usernameSnap=await getDoc(doc(db,"usernames",username));
+            if(!usernameSnap.exists()){if(status)status.textContent="No account found with that username.";return;}
+            const uid=usernameSnap.data().uid;
+            if(!uid||uid===auth.currentUser?.uid){if(status)status.textContent="Boss account already has full access.";return;}
             await setDoc(doc(db,"admins",uid),{active:true,role:"content_creator",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid},{merge:true});
-            if(status)status.textContent="Content Creator access assigned. They should sign out and sign in again.";
+            if(status)status.textContent="Content Creator access assigned to @"+username+".";
             $("#creatorUid").value="";
         }catch(error){if(status)status.textContent=error.message||"Could not assign this role.";}
         finally{button.disabled=false;}
     });
     $("#creatorRemoveBtn")?.addEventListener("click", async () => {
         if(!isSuperAdmin()) return;
-        const uid=String($("#creatorUid")?.value||"").trim();
+        const username=String($("#creatorUid")?.value||"").trim().toLowerCase();
         const status=$("#creatorManageStatus"),button=$("#creatorRemoveBtn");
-        if(!/^[A-Za-z0-9_-]{20,128}$/.test(uid)){if(status)status.textContent="Enter the creator's Firebase User UID.";return;}
-        if(!window.confirm("Remove Content Creator access from this account?"))return;
+        if(!/^[a-z0-9_]{3,20}$/.test(username)){if(status)status.textContent="Enter the creator's username.";return;}
+        if(!window.confirm("Remove Content Creator access from @"+username+"?"))return;
         button.disabled=true;
-        if(status)status.textContent="Removing creator access...";
+        if(status)status.textContent="Finding creator account...";
         try{
-            await deleteDoc(doc(db,"admins",uid));
-            if(status)status.textContent="Creator access removed. The user must sign in again.";
+            const usernameSnap=await getDoc(doc(db,"usernames",username));
+            if(!usernameSnap.exists()){if(status)status.textContent="No account found with that username.";return;}
+            await deleteDoc(doc(db,"admins",usernameSnap.data().uid));
+            if(status)status.textContent="Creator access removed from @"+username+".";
             $("#creatorUid").value="";
         }catch(error){if(status)status.textContent=error.message||"Could not remove this role.";}
         finally{button.disabled=false;}
@@ -1658,6 +1667,8 @@ function initializeAuthentication() {
         const email = $("#email")?.value.trim();
         const password = $("#password")?.value ?? "";
         const displayName = $("#displayName")?.value.trim();
+        const usernameInput = String($("#username")?.value || "").trim();
+        const username = usernameInput.toLowerCase();
         const submit = $("#authSubmit");
         const status = $("#authStatus");
 
@@ -1668,6 +1679,10 @@ function initializeAuthentication() {
 
         if (mode === "signup" && !displayName) {
             setStatus(status, "Please enter your name.", true);
+            return;
+        }
+        if (mode === "signup" && !/^[a-zA-Z0-9_]{3,20}$/.test(usernameInput)) {
+            setStatus(status, "Username must be 3–20 characters using letters, numbers, or underscore.", true);
             return;
         }
 
@@ -1681,7 +1696,20 @@ function initializeAuthentication() {
         try {
             if (mode === "signup") {
                 const credential = await createUserWithEmailAndPassword(auth, email, password);
-                await updateProfile(credential.user, { displayName });
+                try {
+                    const usernameRef = doc(db, "usernames", username);
+                    const profileRef = doc(db, "users", credential.user.uid);
+                    await runTransaction(db, async (transaction) => {
+                        const usernameSnap = await transaction.get(usernameRef);
+                        if (usernameSnap.exists()) throw new Error("That username is already taken. Please choose another one.");
+                        transaction.set(usernameRef, { uid: credential.user.uid, username: usernameInput });
+                        transaction.set(profileRef, { uid: credential.user.uid, username: usernameInput, displayName, createdAt: serverTimestamp() });
+                    });
+                    await updateProfile(credential.user, { displayName });
+                } catch (profileError) {
+                    try { await deleteUser(credential.user); } catch (cleanupError) { console.error("Could not clean up incomplete signup:", cleanupError); }
+                    throw profileError;
+                }
                 setStatus(status, "Account created successfully! Welcome to UIKIMODDER.");
             } else {
                 await signInWithEmailAndPassword(auth, email, password);
