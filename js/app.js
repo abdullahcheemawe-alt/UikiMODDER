@@ -997,7 +997,10 @@ function stopUserChatListeners() {
     if (userChatMessagesUnsubscribe) { userChatMessagesUnsubscribe(); userChatMessagesUnsubscribe = null; }
 }
 function safeUserDisplay(profile, fallback="Gamer") {
-    return String(profile?.displayName || fallback || "Gamer").slice(0,40);
+    const value = profile?.displayName || profile?.realName || profile?.fullName ||
+        profile?.name || profile?.publicName || profile?.authDisplayName ||
+        fallback || "Gamer";
+    return String(value).trim().slice(0,40) || "Gamer";
 }
 function renderUniversalSearch(term) {
     const box=$("#universalSearchResults");
@@ -1118,7 +1121,10 @@ function loadUserChatsInbox() {
         if(peerUid){
           try{
             const profileSnap=await getDoc(doc(db,"users",peerUid));
-            if(profileSnap.exists())peerName=safeUserDisplay(profileSnap.data(),peerName);
+            if(profileSnap.exists()){
+              const profile=profileSnap.data();
+              peerName=safeUserDisplay(profile,profile.username||peerName);
+            }
           }catch(error){console.warn("Inbox profile name lookup failed:",error);}
         }
         return '<button type="button" class="universal-result-card" data-open-user-chat="'+escapeHTML(d.id)+'" data-peer-uid="'+escapeHTML(peerUid||"")+'" data-peer-name="'+escapeHTML(peerName)+'"><span class="universal-result-art">✉</span><span><strong>'+escapeHTML(peerName)+'</strong><small>'+escapeHTML(data.lastMessage||"Private conversation")+'</small></span><b>›</b></button>';
