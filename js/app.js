@@ -122,7 +122,11 @@ async function redeemGiftCode(){
         if(input)input.value="";
         if(status){status.textContent=(result.coinsAdded||0).toLocaleString()+" coins added successfully!";status.classList.add("is-success");}
     }catch(error){
-        if(status){status.textContent=error.message||"Gift code could not be redeemed.";status.classList.add("is-error");}
+        const message=String(error?.message||"");
+        const displayMessage=/already used|gift code is invalid|invalid gift code|unexpected authorization error/i.test(message)
+            ? "Code Invalid"
+            : (message||"Gift code could not be redeemed.");
+        if(status){status.textContent=displayMessage;status.classList.add("is-error");}
     }finally{if(button){button.disabled=false;button.textContent="REDEEM COINS";}}
 }
 async function createGiftCode(){
