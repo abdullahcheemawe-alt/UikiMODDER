@@ -1997,7 +1997,10 @@ function initializeAuthentication() {
         if(user) void checkCurrentUserAdmin(user).then((allowed)=>{
             if(auth.currentUser?.uid!==user.uid)return;
             currentUserIsCreator=allowed;
-            $("#adminUploadNav")?.classList.toggle("hidden", !(isBossAccount||allowed));
+            const canSeeUpload = isBossAccount || allowed;
+            $("#adminUploadNav")?.classList.toggle("hidden", !canSeeUpload);
+            // Give Content Creators the same single-row navigation layout as Boss.
+            bottomNav?.classList.toggle("admin-mode", canSeeUpload);
             if(allowed && !isBossAccount) $("#adminStudioBadge").textContent="✦ CONTENT CREATOR";
             const typeLabel = document.querySelector('label[for="itemType"]');
             const typeSelect = $("#itemType");
