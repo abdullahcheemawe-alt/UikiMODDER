@@ -3836,3 +3836,17 @@ body { padding-bottom: 92px; }
 #supportSection #dmInboxModePanel{width:100%;margin:0;padding:0}
 #supportSection #dmInboxModePanel .user-chats-inbox{margin-top:0}
 #supportSection #dmInboxModePanel .user-private-chat{margin-top:0}
+
+/* UIKIMODDER premium system dialogs */
+.uiki-dialog-backdrop{position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,5,18,.8);backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);opacity:0;visibility:hidden;pointer-events:none;transition:.22s}
+.uiki-dialog-backdrop.is-visible{opacity:1;visibility:visible;pointer-events:auto}
+.uiki-dialog-card{width:min(100%,390px);box-sizing:border-box;padding:26px 22px 22px;text-align:center;color:#edf3ff;border:1px solid rgba(0,226,255,.32);border-radius:25px;background:radial-gradient(ellipse at 5% 0%,rgba(0,222,255,.14),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(190,65,255,.15),transparent 48%),linear-gradient(145deg,#101a35,#080e20 65%,#11102b);box-shadow:0 24px 80px #0009,0 0 30px #00dcff1a;animation:uikiDialogIn .25s ease both}
+@keyframes uikiDialogIn{from{transform:translateY(13px) scale(.97);opacity:.5}to{transform:none;opacity:1}}
+.uiki-dialog-orb{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 13px;border-radius:19px;color:#071329;font-size:29px;font-weight:900;background:linear-gradient(135deg,#00eaff,#7a6bff 65%,#d84bff);box-shadow:0 8px 28px #00dcff33}
+.uiki-dialog-success{background:linear-gradient(135deg,#00edc1,#00a9ff)}.uiki-dialog-error,.uiki-dialog-warning{background:linear-gradient(135deg,#ffb45e,#ff4e91)}
+.uiki-dialog-kicker{margin-bottom:8px;color:#69dff5;font-size:9px;font-weight:800;letter-spacing:2px}
+.uiki-dialog-card h2{margin:0 0 10px;color:#f5f7ff;font-size:21px;font-weight:800}.uiki-dialog-message{margin:0 auto 22px;max-width:310px;color:#b9c6df;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.uiki-dialog-input{display:block;width:100%;box-sizing:border-box;margin:0 0 18px;padding:13px;color:#f4f7ff;background:#030919;border:1px solid rgba(0,224,255,.34);border-radius:13px;outline:none;font:inherit}
+.uiki-dialog-input:focus{border-color:#00eaff;box-shadow:0 0 0 3px rgba(0,234,255,.1)}.uiki-dialog-actions{display:flex;justify-content:center;gap:10px}
+.uiki-dialog-btn{min-width:105px;padding:12px 19px;border:0;border-radius:13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.uiki-dialog-primary{color:#071329;background:linear-gradient(100deg,#00eaff,#657cff 55%,#d84bff)}.uiki-dialog-secondary{color:#c9d5ec;background:rgba(125,145,190,.12);border:1px solid rgba(170,190,235,.18)}
