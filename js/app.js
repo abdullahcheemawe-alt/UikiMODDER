@@ -792,25 +792,7 @@ function initializeSupportBoard() {
     $("#dmPublicModeBtn")?.addEventListener("click", () => setSupportMode("public"));
     $("#dmInboxModeBtn")?.addEventListener("click", (event) => {
         event.preventDefault();
-        $("#supportSection")?.classList.remove("hidden");
-        $("#dmPrivateModePanel")?.classList.add("hidden");
-        $("#dmPublicModePanel")?.classList.add("hidden");
-        $("#dmInboxModePanel")?.classList.remove("hidden");
-        $("#dmPrivateModeBtn")?.classList.remove("is-active");
-        $("#dmPublicModeBtn")?.classList.remove("is-active");
-        $("#dmInboxModeBtn")?.classList.add("is-active");
-        $("#dmPrivateModeBtn")?.setAttribute("aria-pressed", "false");
-        $("#dmPublicModeBtn")?.setAttribute("aria-pressed", "false");
-        $("#dmInboxModeBtn")?.setAttribute("aria-pressed", "true");
-        activeSupportMode = "inbox";
-        const user = auth.currentUser;
-        $("#userInboxSignIn")?.classList.toggle("hidden", Boolean(user));
-        $("#userChatsInbox")?.classList.toggle("hidden", !user);
-        $("#userPrivateChat")?.classList.add("hidden");
-        $("#dmTopSubtitle")?.replaceChildren(document.createTextNode("Your private player conversations"));
-        $("#dmSecureLabel")?.replaceChildren(document.createTextNode("INBOX"));
-        if (user) loadUserChatsInbox();
-        else stopUserChatListeners();
+        setSupportMode("inbox");
     });
     $("#userInboxSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
 
@@ -1060,7 +1042,16 @@ function loadUserChatsInbox() {
         const data=d.data(),peerUid=(data.participantUids||[]).find(x=>x!==user.uid),peerName=data.participantNames?.[peerUid]||"UIKIMODDER Player";
         return '<button type="button" class="universal-result-card" data-open-user-chat="'+escapeHTML(d.id)+'" data-peer-uid="'+escapeHTML(peerUid||"")+'" data-peer-name="'+escapeHTML(peerName)+'"><span class="universal-result-art">✉</span><span><strong>'+escapeHTML(peerName)+'</strong><small>'+escapeHTML(data.lastMessage||"Private conversation")+'</small></span><b>›</b></button>';
       }).join(""):'<div class="universal-search-empty">No private chats yet. Search for a player to start one.</div>';
-    },error=>{console.error("User chat inbox failed:",error);const box=$("#userChatsList");if(box)box.textContent="Could not load private chats. Check Firestore rules.";});
+    },error=>{
+      console.error("User chat inbox failed:",{code:error?.code||"unknown",message:error?.message||String(error),error});
+      const box=$("#userChatsList");
+      if(box){
+        const detail=error?.code==="permission-denied"
+          ?"Permission denied. Publish the latest Firestore rules for userConversations."
+          :getDMErrorMessage(error);
+        box.innerHTML='<div class="universal-search-empty">'+escapeHTML(detail)+'</div>';
+      }
+    });
 }
 async function sendUserPrivateMessage(textValue) {
     const me=auth.currentUser,peer=activeUserChatPeer,id=activeUserConversationId;
