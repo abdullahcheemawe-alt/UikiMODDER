@@ -185,7 +185,7 @@ service cloud.firestore {
       function isParticipant(data) {
         return signedIn()
           && data.participantUids is list
-          && data.participantUids.hasAny([request.auth.uid]);
+          && request.auth.uid in data.participantUids;
       }
 
       // A user may read only conversations whose participant list contains their UID.
@@ -225,7 +225,8 @@ service cloud.firestore {
         function isUserConversationMember() {
           return signedIn()
             && exists(/databases/$(database)/documents/userConversations/$(conversationId))
-            && get(/databases/$(database)/documents/userConversations/$(conversationId)).data.participantUids.hasAny([request.auth.uid]);
+            && get(/databases/$(database)/documents/userConversations/$(conversationId)).data.participantUids is list
+            && request.auth.uid in get(/databases/$(database)/documents/userConversations/$(conversationId)).data.participantUids;
         }
 
         allow get, list: if isUserConversationMember();
