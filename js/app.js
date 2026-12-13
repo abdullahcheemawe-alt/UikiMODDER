@@ -1644,7 +1644,8 @@ function initializeAuthentication() {
         $("#bottomNav")?.classList.toggle("hidden", !loggedIn || supportIsOpen);
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
 
-        currentUserIsAdmin = await checkCurrentUserAdmin(user);
+        currentUserIsAdmin = isSuperAdmin(user);
+        if(user) void checkCurrentUserAdmin(user).then((allowed)=>{if(auth.currentUser?.uid===user.uid)currentUserIsAdmin=allowed;}).catch((error)=>console.warn("Admin status refresh:",error));
         restoreCoinWalletCache(user);
         if(user) void refreshCoinWallet();
         const isAdminAccount = isSuperAdmin(user);

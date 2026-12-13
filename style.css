@@ -3711,9 +3711,8 @@ body { padding-bottom: 92px; }
   html{scroll-behavior:auto}
   .background-effects .glow,.uiki-ambient-glow{animation:none!important;transform:none!important}
   .background-effects .glow{filter:blur(38px);opacity:.12}
+  *,*::before,*::after{animation:none!important;transition:none!important}
   .coins-view-heading,.gift-admin-card,.coin-wallet-card,.coin-history-card,.gift-redeem-card{animation:none!important;transition:none!important}
-  .game-card,.app-card,.collection-card,.featured-card{animation:none!important}
-  .bottom-nav,.coin-top-button,.gift-admin-toggle{transition:none!important}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
