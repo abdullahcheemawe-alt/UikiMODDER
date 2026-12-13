@@ -28,7 +28,10 @@ service cloud.firestore {
 
     match /games/{gameId} {
       allow get, list: if true;
-      allow create: if (isOwner() || isContentCreator())
+      allow create: if (
+        isAdmin()
+        || (isContentCreator() && request.resource.data.type == "game")
+      )
         && request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if isOwner();
 
@@ -141,7 +144,8 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && (
           (isAdmin() && request.resource.data.role == 'admin')
-          || (!isAdmin() && request.resource.data.role == 'member')
+          || (isContentCreator() && request.resource.data.role == 'content_creator')
+          || (!isAdmin() && !isContentCreator() && request.resource.data.role == 'member')
         );
 
       allow update, delete: if false;

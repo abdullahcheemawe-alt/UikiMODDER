@@ -395,7 +395,7 @@ async function checkCurrentUserAdmin(user) {
     try {
         const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
         const data = adminSnapshot.exists() ? adminSnapshot.data() : {};
-        return data.active === true && ["content_creator","creator"].includes(String(data.role || "").toLowerCase());
+        return data.active === true && String(data.role || "").toLowerCase() === "content_creator";
     } catch (error) {
         console.warn("Content creator role could not be verified:", error);
         return false;
@@ -472,7 +472,7 @@ function renderDMMessages(container, snapshot, isOwnerView, pinned) {
             : "";
         return '<article class="dm-message-row ' + (own ? "is-own" : "") + '" data-message-id="' + escapeHTML(entry.id) + '">' +
             '<div class="dm-message-bubble">' +
-            '<div class="dm-message-meta"><strong>' + (msg.role === "admin" ? "UIKIMODDER Owner" : escapeHTML(msg.authorName || "Member")) + '</strong><time>' + escapeHTML(formatDMDate(msg.createdAt)) + '</time></div>' +
+            '<div class="dm-message-meta"><strong>' + (msg.role === "admin" ? "UIKIMODDER Boss" : escapeHTML(msg.authorName || "Member")) + '</strong><time>' + escapeHTML(formatDMDate(msg.createdAt)) + '</time></div>' +
             '<p>' + dmSafeText(msg.text) + '</p>' + pinnedMark + pinButton +
             '</div></article>';
     }).join("");
@@ -590,8 +590,12 @@ function renderPublicMessages(snapshot) {
     container.innerHTML = snapshot.docs.slice().reverse().map((entry) => {
         const message = entry.data();
         const own = message.authorUid === auth.currentUser?.uid;
-        const author = message.role === "admin" ? "UIKIMODDER Owner" : (message.authorName || "Member");
-        const roleLabel = message.role === "admin" ? '<span class="dm-public-role">ADMIN</span>' : "";
+        const isBossMessage = message.role === "admin";
+        const isCreatorMessage = message.role === "content_creator";
+        const author = isBossMessage ? "UIKIMODDER Boss" : (message.authorName || "Member");
+        const roleLabel = isBossMessage
+            ? '<span class="dm-public-role">BOSS</span>'
+            : (isCreatorMessage ? '<span class="dm-public-role">CONTENT CREATOR</span>' : "");
         return '<article class="dm-message-row ' + (own ? "is-own" : "") + '">' +
             '<div class="dm-message-bubble">' +
             '<div class="dm-message-meta"><strong>' + escapeHTML(author) + roleLabel + '</strong><time>' + escapeHTML(formatDMDate(message.createdAt)) + '</time></div>' +
@@ -631,11 +635,18 @@ async function sendPublicMessage(user, text) {
     if (!clean || clean.length > 1000) {
         throw new Error("Messages must contain 1 to 1000 characters.");
     }
+    let role = "member";
+    if (isSuperAdmin(user)) {
+        role = "admin";
+    } else if (currentUserIsCreator || await checkCurrentUserAdmin(user)) {
+        currentUserIsCreator = true;
+        role = "content_creator";
+    }
     await addDoc(collection(db, "supportPublicMessages"), {
         text: clean,
         authorUid: user.uid,
         authorName: getSupportAuthorName(user),
-        role: (isSuperAdmin(user) || currentUserIsAdmin) ? "admin" : "member",
+        role,
         createdAt: serverTimestamp()
     });
 }
@@ -652,7 +663,7 @@ async function sendDMMessage(conversationId, user, text, isAdmin) {
     const messageData = {
         text: clean,
         authorUid: user.uid,
-        authorName: isAdmin ? "UIKIMODDER Owner" : authorName,
+        authorName: isAdmin ? "UIKIMODDER Boss" : authorName,
         role: isAdmin ? "admin" : "member",
         createdAt: serverTimestamp()
     };
@@ -684,7 +695,7 @@ async function sendDMMessage(conversationId, user, text, isAdmin) {
     if (!isNewConversation) {
         try {
             await updateDoc(conversationRef, {
-                lastMessage: (isAdmin ? "Owner: " : "") + clean.slice(0, 140),
+                lastMessage: (isAdmin ? "Boss: " : "") + clean.slice(0, 140),
                 lastMessageAt: serverTimestamp()
             });
         } catch (error) {
@@ -1456,7 +1467,11 @@ function initializeNavigation() {
         const name = $("#gameName")?.value.trim();
         const description = $("#gameDescription")?.value.trim();
         const category = $("#gameCategory")?.value;
-        const itemType = $("#itemType")?.value || "game";
+        const itemType = currentUserIsCreator && !isSuperAdmin(user) ? "game" : ($("#itemType")?.value || "game");
+        if (currentUserIsCreator && !isSuperAdmin(user) && itemType !== "game") {
+            setStatus($("#uploadStatus"), "Content Creators can upload games only.", true);
+            return;
+        }
         const coinCost=Math.floor(Number($("#coinCost")?.value||0));
         if(!Number.isSafeInteger(coinCost)||coinCost<0||coinCost>1000000){setStatus($("#uploadStatus"),"Enter a valid coin price from 0 to 1,000,000.",true);return;}
         const iconFile = $("#gameIcon")?.files?.[0];
@@ -1724,6 +1739,23 @@ function initializeAuthentication() {
             currentUserIsCreator=allowed;
             $("#adminUploadNav")?.classList.toggle("hidden", !(isBossAccount||allowed));
             if(allowed && !isBossAccount) $("#adminStudioBadge").textContent="✦ CONTENT CREATOR";
+            const typeLabel = document.querySelector('label[for="itemType"]');
+            const typeSelect = $("#itemType");
+            if(typeLabel) typeLabel.classList.toggle("hidden", allowed && !isBossAccount);
+            if(typeSelect) {
+                typeSelect.classList.toggle("hidden", allowed && !isBossAccount);
+                if(allowed && !isBossAccount) typeSelect.value = "game";
+            }
+            const uploadTitle = document.querySelector("#adminSection .upload-card h3");
+            const uploadDescription = document.querySelector("#adminSection .upload-card > p");
+            if(uploadTitle) uploadTitle.textContent = allowed && !isBossAccount ? "Upload New Game" : "Upload New Game or App";
+            if(uploadDescription) uploadDescription.textContent = allowed && !isBossAccount
+                ? "Publish a game to the UIKIMODDER collection."
+                : "Publish a game or app to your UIKIMODDER collection.";
+            const packageHelp = $("#gameFileHelp");
+            if(packageHelp) packageHelp.textContent = allowed && !isBossAccount
+                ? "Select the game package from your device. Maximum 50 MB."
+                : "Select the game or app package from your device. Maximum 50 MB.";
         }).catch((error)=>console.warn("Creator role refresh:",error));
 
         if (user) {
