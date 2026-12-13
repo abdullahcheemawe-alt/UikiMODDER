@@ -12,18 +12,23 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && (
-        isOwner()
-        || (
-          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
-        )
+      return isOwner() || (
+        signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == "boss"
       );
+    }
+    function isContentCreator() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == "content_creator";
     }
 
     match /games/{gameId} {
       allow get, list: if true;
-      allow create: if isOwner()
+      allow create: if (isOwner() || isContentCreator())
         && request.resource.data.createdBy == request.auth.uid;
       allow update, delete: if isOwner();
 
