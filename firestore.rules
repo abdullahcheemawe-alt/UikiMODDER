@@ -188,13 +188,9 @@ service cloud.firestore {
           && data.participantUids.hasAny([request.auth.uid]);
       }
 
-      allow get: if signedIn() && (
-        conversationId.matches('^' + request.auth.uid + '__.*')
-        || conversationId.matches('^.*__' + request.auth.uid + '$')
-        || isParticipant(resource.data)
-      );
-
-      allow list: if isParticipant(resource.data);
+      // A user may read only conversations whose participant list contains their UID.
+      // The Inbox query uses array-contains on this same field.
+      allow get, list: if isParticipant(resource.data);
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly([
