@@ -3720,3 +3720,12 @@ body { padding-bottom: 92px; }
 .coins-view-heading{margin-bottom:18px}
 .coins-heading-row{align-items:center}
 #giftAdminPanel{position:relative;z-index:1}
+
+/* Boss-only creator management */
+.boss-creator-panel{margin:0 0 22px;padding:22px;border:1px solid rgba(0,239,255,.25);border-radius:22px;background:linear-gradient(145deg,rgba(10,28,61,.95),rgba(20,18,55,.95));box-shadow:0 14px 36px rgba(0,0,0,.18)}
+.boss-creator-heading h3{margin:8px 0;font-size:20px}
+.boss-creator-heading p{margin:0 0 16px;color:var(--muted,#9aa8c8);font-size:13px}
+.boss-creator-panel input{width:100%;margin:8px 0 12px}
+.boss-creator-actions{display:flex;gap:10px;flex-wrap:wrap}
+.boss-creator-actions button{flex:1;min-width:140px}
+@media(max-width:480px){.boss-creator-panel{padding:16px}.boss-creator-actions{flex-direction:column}}

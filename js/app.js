@@ -52,6 +52,7 @@ let supportPostsUnsubscribe = null;
 let supportReplyUnsubscribers = [];
 let supportRepliesByPost = {};
 let currentUserIsAdmin = false;
+let currentUserIsCreator = false;
 let dmInboxUnsubscribe = null;
 let dmConversationUnsubscribe = null;
 let dmMessagesUnsubscribe = null;
@@ -362,7 +363,7 @@ function returnFromItemDetails() {
 }
 
 function showAdminUpload() {
-    if ((auth.currentUser?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") return;
+    if (!isSuperAdmin() && !currentUserIsCreator) return;
     hideMainViews();
     $("#adminSection")?.classList.remove("hidden");
     $("#bottomNav")?.classList.remove("hidden");
@@ -390,14 +391,13 @@ function isSuperAdmin(user = auth.currentUser) {
 }
 
 async function checkCurrentUserAdmin(user) {
-    if (!user) return false;
-    const email = String(user.email || "").toLowerCase();
-    if (email === "abdullahcheemakv@gmail.com") return true;
+    if (!user || isSuperAdmin(user)) return false;
     try {
         const adminSnapshot = await getDoc(doc(db, "admins", user.uid));
-        return adminSnapshot.exists() && adminSnapshot.data()?.active === true;
+        const data = adminSnapshot.exists() ? adminSnapshot.data() : {};
+        return data.active === true && ["content_creator","creator"].includes(String(data.role || "").toLowerCase());
     } catch (error) {
-        console.warn("Admin role could not be verified:", error);
+        console.warn("Content creator role could not be verified:", error);
         return false;
     }
 }
@@ -1349,6 +1349,36 @@ function initializeNavigation() {
     $("#giftRedeemBtn")?.addEventListener("click", redeemGiftCode);
     $("#giftCreateBtn")?.addEventListener("click", createGiftCode);
     $("#giftAdminToggle")?.addEventListener("click", () => { const panel=$("#giftAdminPanel"); if(panel){panel.classList.toggle("hidden"); $("#giftAdminToggle").textContent=panel.classList.contains("hidden")?"＋ CREATE GIFT CODE":"− CLOSE GIFT CODE";} });
+    $("#creatorAssignBtn")?.addEventListener("click", async () => {
+        if(!isSuperAdmin()) return;
+        const uid=String($("#creatorUid")?.value||"").trim();
+        const status=$("#creatorManageStatus"),button=$("#creatorAssignBtn");
+        if(!/^[A-Za-z0-9_-]{20,128}$/.test(uid)){if(status)status.textContent="Enter a valid Firebase User UID.";return;}
+        if(uid===auth.currentUser?.uid){if(status)status.textContent="Boss account already has full access.";return;}
+        button.disabled=true;
+        if(status)status.textContent="Assigning Content Creator role...";
+        try{
+            await setDoc(doc(db,"admins",uid),{active:true,role:"content_creator",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid},{merge:true});
+            if(status)status.textContent="Content Creator access assigned. They should sign out and sign in again.";
+            $("#creatorUid").value="";
+        }catch(error){if(status)status.textContent=error.message||"Could not assign this role.";}
+        finally{button.disabled=false;}
+    });
+    $("#creatorRemoveBtn")?.addEventListener("click", async () => {
+        if(!isSuperAdmin()) return;
+        const uid=String($("#creatorUid")?.value||"").trim();
+        const status=$("#creatorManageStatus"),button=$("#creatorRemoveBtn");
+        if(!/^[A-Za-z0-9_-]{20,128}$/.test(uid)){if(status)status.textContent="Enter the creator's Firebase User UID.";return;}
+        if(!window.confirm("Remove Content Creator access from this account?"))return;
+        button.disabled=true;
+        if(status)status.textContent="Removing creator access...";
+        try{
+            await deleteDoc(doc(db,"admins",uid));
+            if(status)status.textContent="Creator access removed. The user must sign in again.";
+            $("#creatorUid").value="";
+        }catch(error){if(status)status.textContent=error.message||"Could not remove this role.";}
+        finally{button.disabled=false;}
+    });
     $("#loginOpen")?.addEventListener("click", () => openAuthModal("signin"));
     $("#signupOpen")?.addEventListener("click", () => openAuthModal("signup"));
     $("#exploreBtn")?.addEventListener("click", showStore);
@@ -1386,8 +1416,8 @@ function initializeNavigation() {
     $("#uploadForm")?.addEventListener("submit", async (event) => {
         event.preventDefault();
         const user = auth.currentUser;
-        if ((user?.email || "").toLowerCase() !== "abdullahcheemakv@gmail.com") {
-            setStatus($("#uploadStatus"), "Admin permission required.", true);
+        if (!user || (!isSuperAdmin(user) && !currentUserIsCreator)) {
+            setStatus($("#uploadStatus"), "Content Creator permission required.", true);
             return;
         }
 
@@ -1645,15 +1675,24 @@ function initializeAuthentication() {
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
 
         currentUserIsAdmin = isSuperAdmin(user);
-        if(user) void checkCurrentUserAdmin(user).then((allowed)=>{if(auth.currentUser?.uid===user.uid)currentUserIsAdmin=allowed;}).catch((error)=>console.warn("Admin status refresh:",error));
+        currentUserIsCreator = false;
         restoreCoinWalletCache(user);
         if(user) void refreshCoinWallet();
-        const isAdminAccount = isSuperAdmin(user);
-        $("#giftAdminToggle")?.classList.toggle("hidden", !isAdminAccount);
+        const isBossAccount = isSuperAdmin(user);
+        $("#giftAdminToggle")?.classList.toggle("hidden", !isBossAccount);
         $("#giftAdminPanel")?.classList.add("hidden");
+        $("#bossCreatorPanel")?.classList.toggle("hidden", !isBossAccount);
+        $("#adminStudioTitle").innerHTML = isBossAccount ? 'Boss <span class="gradient-text">Studio.</span>' : 'Creator <span class="gradient-text">Studio.</span>';
+        $("#adminStudioBadge").textContent = isBossAccount ? "✦ BOSS ACCESS" : "✦ CONTENT CREATOR";
         const bottomNav = $("#bottomNav");
-        $("#adminUploadNav")?.classList.toggle("hidden", !isAdminAccount);
-        bottomNav?.classList.toggle("admin-mode", isAdminAccount);
+        $("#adminUploadNav")?.classList.toggle("hidden", !isBossAccount);
+        bottomNav?.classList.toggle("admin-mode", isBossAccount);
+        if(user) void checkCurrentUserAdmin(user).then((allowed)=>{
+            if(auth.currentUser?.uid!==user.uid)return;
+            currentUserIsCreator=allowed;
+            $("#adminUploadNav")?.classList.toggle("hidden", !(isBossAccount||allowed));
+            if(allowed && !isBossAccount) $("#adminStudioBadge").textContent="✦ CONTENT CREATOR";
+        }).catch((error)=>console.warn("Creator role refresh:",error));
 
         if (user) {
             console.log("Signed in:", user.email);

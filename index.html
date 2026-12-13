@@ -18,7 +18,7 @@
 
     <!-- CSS -->
     <link rel="icon" type="image/webp" href="./assets/uikimodder-logo.webp?v=1">
-    <link rel="stylesheet" href="style.css?v=40">
+    <link rel="stylesheet" href="style.css?v=41">
 </head>
 
 <body>
@@ -268,17 +268,28 @@
             <div>
                 <span class="section-label">PRIVATE CONTROL CENTER</span>
 
-                <h2>
-                    Admin <span class="gradient-text">Studio.</span>
+                <h2 id="adminStudioTitle">
+                    Boss <span class="gradient-text">Studio.</span>
                 </h2>
             </div>
 
-            <div class="admin-badge">
-                ✦ ADMIN ACCESS
+            <div id="adminStudioBadge" class="admin-badge">
+                ✦ BOSS ACCESS
             </div>
 
         </div>
 
+
+        <section id="bossCreatorPanel" class="boss-creator-panel hidden">
+            <div class="boss-creator-heading"><span class="section-label">BOSS CONTROL</span><h3>Content Creator Access</h3><p>Only the Boss can assign or remove upload-only access.</p></div>
+            <label for="creatorUid">Firebase User UID</label>
+            <input id="creatorUid" type="text" maxlength="128" autocomplete="off" placeholder="Paste the user's Firebase UID">
+            <div class="boss-creator-actions">
+                <button id="creatorAssignBtn" type="button" class="gift-primary-btn">MAKE CONTENT CREATOR</button>
+                <button id="creatorRemoveBtn" type="button" class="gift-primary-btn">REMOVE ACCESS</button>
+            </div>
+            <p id="creatorManageStatus" class="gift-status" aria-live="polite"></p>
+        </section>
 
         <!-- Upload Form -->
         <div class="upload-card">
@@ -690,6 +701,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=40"></script>
+    <script type="module" src="./js/app.js?v=41"></script>
 </body>
 </html>
