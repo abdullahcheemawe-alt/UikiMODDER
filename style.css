@@ -3697,3 +3697,11 @@ body { padding-bottom: 92px; }
 .gift-status{min-height:16px;margin:9px 0 0;color:#a9b8d8;font-size:11px;line-height:1.5}.gift-status.is-error{color:#ff9baa}.gift-status.is-success{color:#66e9c4}
 .gift-created-result{display:grid;gap:7px;margin-top:14px;padding:14px;border:1px solid rgba(94,228,191,.3);border-radius:13px;background:rgba(37,188,149,.08);color:#eaf8f4}.gift-created-result strong{font-size:13px;color:#68e9c5}.gift-created-result span,.gift-created-result small{font-size:11px;color:#a9bbce}.gift-created-result code{padding:10px;border-radius:9px;background:rgba(0,0,0,.25);font-size:15px;letter-spacing:1.5px;overflow-wrap:anywhere}.gift-created-result button{padding:10px;border:1px solid rgba(103,233,197,.3);border-radius:9px;background:rgba(50,190,158,.12);color:#75edce;font-size:10px;font-weight:900}
 @media(max-width:420px){.gift-redeem-card,.gift-admin-card{padding:16px;border-radius:18px}.gift-admin-grid{grid-template-columns:1fr}.gift-card-heading h3{font-size:20px}}
+
+/* Gift code admin shortcut beside the Your Coins heading */
+.coins-heading-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.coins-heading-row h2{margin:0}
+.gift-admin-toggle{flex:0 0 auto;padding:10px 12px;border:1px solid rgba(92,226,238,.38);border-radius:12px;background:linear-gradient(110deg,rgba(12,201,222,.18),rgba(133,103,255,.2));color:#8df3f4;font-size:9px;font-weight:950;letter-spacing:.65px;cursor:pointer;box-shadow:0 5px 18px rgba(0,0,0,.15)}
+.gift-admin-toggle:active{transform:scale(.98)}
+#giftAdminPanel{margin:12px auto 20px}
+@media(max-width:420px){.coins-heading-row{align-items:flex-start}.coins-heading-row h2{font-size:34px}.gift-admin-toggle{padding:9px 10px;font-size:8px}}

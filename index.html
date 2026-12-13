@@ -18,7 +18,7 @@
 
     <!-- CSS -->
     <link rel="icon" type="image/webp" href="./assets/uikimodder-logo.webp?v=1">
-    <link rel="stylesheet" href="style.css?v=36">
+    <link rel="stylesheet" href="style.css?v=38">
 </head>
 
 <body>
@@ -527,16 +527,7 @@
 
     <!-- COIN WALLET VIEW -->
     <section id="coinsSection" class="secondary-view hidden">
-        <div class="view-heading"><span class="section-label">UIKIMODDER REWARDS</span><h2>Your <span class="gradient-text">Coins.</span></h2><p>Use coins to unlock games and apps.</p></div>
-        <section class="coin-wallet-card"><div class="coin-wallet-icon">✦</div><div class="coin-wallet-balance"><span>AVAILABLE BALANCE</span><strong id="coinBalance">100</strong><small>UIKIMODDER Coins</small></div><div class="coin-wallet-decoration">✧</div></section>
-        <section class="coin-history-card"><div class="coin-history-heading"><h3>Coin Activity</h3><span>RECENT</span></div><div id="coinHistory" class="coin-history-list"><div class="coin-history-empty">Your coin activity will appear here.</div></div></section>
-        <section class="gift-redeem-card">
-            <div class="gift-card-heading"><span class="gift-card-kicker">UNLOCK YOUR REWARD</span><h3>Super Gift</h3><p>Enter a gift code to add coins to your wallet.</p></div>
-            <label for="giftRedeemCode">Gift Code</label>
-            <input id="giftRedeemCode" type="text" maxlength="80" autocomplete="off" autocapitalize="characters" placeholder="Enter your gift code">
-            <button id="giftRedeemBtn" class="gift-primary-btn" type="button">REDEEM COINS</button>
-            <p id="giftRedeemStatus" class="gift-status" aria-live="polite"></p>
-        </section>
+        <div class="view-heading coins-view-heading"><span class="section-label">UIKIMODDER REWARDS</span><div class="coins-heading-row"><h2>Your <span class="gradient-text">Coins.</span></h2><button id="giftAdminToggle" class="gift-admin-toggle hidden" type="button">＋ CREATE GIFT CODE</button></div>
         <section id="giftAdminPanel" class="gift-admin-card hidden">
             <div class="gift-card-heading"><span class="gift-card-kicker">SUPER ADMIN ONLY</span><h3>Create Gift Code</h3><p>Create a single-use reward code with an expiry date.</p></div>
             <label for="giftAdminLabel">Gift Name</label><input id="giftAdminLabel" type="text" maxlength="80" placeholder="e.g. Weekend Reward">
@@ -549,6 +540,17 @@
             <div id="giftCreatedResult" class="gift-created-result hidden" aria-live="polite"></div>
             <p id="giftAdminStatus" class="gift-status" aria-live="polite"></p>
         </section>
+<p>Use coins to unlock games and apps.</p></div>
+        <section class="coin-wallet-card"><div class="coin-wallet-icon">✦</div><div class="coin-wallet-balance"><span>AVAILABLE BALANCE</span><strong id="coinBalance">100</strong><small>UIKIMODDER Coins</small></div><div class="coin-wallet-decoration">✧</div></section>
+        <section class="coin-history-card"><div class="coin-history-heading"><h3>Coin Activity</h3><span>RECENT</span></div><div id="coinHistory" class="coin-history-list"><div class="coin-history-empty">Your coin activity will appear here.</div></div></section>
+        <section class="gift-redeem-card">
+            <div class="gift-card-heading"><span class="gift-card-kicker">UNLOCK YOUR REWARD</span><h3>Super Gift</h3><p>Enter a gift code to add coins to your wallet.</p></div>
+            <label for="giftRedeemCode">Gift Code</label>
+            <input id="giftRedeemCode" type="text" maxlength="80" autocomplete="off" autocapitalize="characters" placeholder="Enter your gift code">
+            <button id="giftRedeemBtn" class="gift-primary-btn" type="button">REDEEM COINS</button>
+            <p id="giftRedeemStatus" class="gift-status" aria-live="polite"></p>
+        </section>
+
         <p class="coin-wallet-note">New wallets receive 100 welcome coins. Free games and apps remain free.</p>
     </section>
 
@@ -687,6 +689,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=37"></script>
+    <script type="module" src="./js/app.js?v=38"></script>
 </body>
 </html>

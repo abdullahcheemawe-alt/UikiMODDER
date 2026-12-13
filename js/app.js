@@ -352,7 +352,7 @@ function getSupportAuthorName(user) {
 }
 
 function isSuperAdmin(user = auth.currentUser) {
-    return (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com";
+    return (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com" || user?.uid === "wtv5hpZyBYU7QJiaqurRVhJ7f1G2";
 }
 
 async function checkCurrentUserAdmin(user) {
@@ -1314,6 +1314,7 @@ function initializeNavigation() {
     $("#profileCoinOpen")?.addEventListener("click", showCoins);
     $("#giftRedeemBtn")?.addEventListener("click", redeemGiftCode);
     $("#giftCreateBtn")?.addEventListener("click", createGiftCode);
+    $("#giftAdminToggle")?.addEventListener("click", () => { const panel=$("#giftAdminPanel"); if(panel){panel.classList.toggle("hidden"); $("#giftAdminToggle").textContent=panel.classList.contains("hidden")?"＋ CREATE GIFT CODE":"− CLOSE GIFT CODE";} });
     $("#loginOpen")?.addEventListener("click", () => openAuthModal("signin"));
     $("#signupOpen")?.addEventListener("click", () => openAuthModal("signup"));
     $("#exploreBtn")?.addEventListener("click", showStore);
@@ -1602,7 +1603,9 @@ function initializeAuthentication() {
         $("#loginOpen")?.classList.toggle("hidden", loggedIn);
         $("#signupOpen")?.classList.toggle("hidden", loggedIn);
         $("#coinOpen")?.classList.toggle("hidden", !loggedIn);
-        $("#giftAdminPanel")?.classList.toggle("hidden", !isSuperAdmin(user));
+        const canManageGiftCodes = isSuperAdmin(user);
+        $("#giftAdminToggle")?.classList.toggle("hidden", !canManageGiftCodes);
+        $("#giftAdminPanel")?.classList.add("hidden");
         $("#logoutBtn")?.classList.toggle("hidden", !loggedIn);
         $("#bottomNav")?.classList.toggle("hidden", !loggedIn || supportIsOpen);
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
