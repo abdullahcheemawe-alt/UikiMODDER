@@ -92,6 +92,13 @@ window.firebaseDB = db;
 window.supabaseClient = supabase;
 
 const $ = (selector) => document.querySelector(selector);
+let uikiDialogQueue=[],uikiDialogBusy=false;
+function uikiDialog(o={}){return new Promise(resolve=>{uikiDialogQueue.push({o,resolve});renderUikiDialog();});}
+function renderUikiDialog(){if(uikiDialogBusy||!uikiDialogQueue.length)return;uikiDialogBusy=true;const {o,resolve}=uikiDialogQueue.shift();let r=document.getElementById("uikiPremiumDialog");if(!r){r=document.createElement("div");r.id="uikiPremiumDialog";r.className="uiki-dialog-backdrop";document.body.appendChild(r);}const t=o.type||"info",p=t==="prompt",c=t==="confirm";const title=o.title||(t==="success"?"Completed":t==="error"?"Something went wrong":c?"Please confirm":p?"Enter details":"UIKIMODDER");const icon=t==="success"?"✓":t==="error"||t==="warning"||c?"!":p?"✎":"✦";const field=p?'<input class="uiki-dialog-input" id="uikiDialogInput" maxlength="180" value="'+escapeHTML(o.value||"")+'">':"";r.innerHTML='<section class="uiki-dialog-card" role="dialog" aria-modal="true"><div class="uiki-dialog-orb uiki-dialog-'+t+'">'+icon+'</div><div class="uiki-dialog-kicker">UIKIMODDER • SYSTEM MESSAGE</div><h2>'+escapeHTML(title)+'</h2><p class="uiki-dialog-message">'+escapeHTML(o.message||"")+'</p>'+field+'<div class="uiki-dialog-actions">'+(c||p?'<button class="uiki-dialog-btn uiki-dialog-secondary" data-cancel>Cancel</button>':"")+'<button class="uiki-dialog-btn uiki-dialog-primary" data-ok>'+(c?"Continue":p?"Save":"OK")+'</button></div></section>';r.classList.add("is-visible");const done=v=>{r.classList.remove("is-visible");r.replaceChildren();uikiDialogBusy=false;resolve(v);queueMicrotask(renderUikiDialog);};r.querySelector("[data-ok]")?.addEventListener("click",()=>done(p?(r.querySelector("#uikiDialogInput")?.value??null):true));r.querySelector("[data-cancel]")?.addEventListener("click",()=>done(null));if(p){const f=r.querySelector("#uikiDialogInput");f?.focus();f?.addEventListener("keydown",e=>{if(e.key==="Enter")r.querySelector("[data-ok]")?.click();});}}
+function uiNotice(m){return uikiDialog({message:String(m??"")});}
+function uiConfirm(m,title="Please confirm"){return uikiDialog({type:"confirm",title,message:String(m??"")});}
+function uiPrompt(m,value="",title="Enter details"){return uikiDialog({type:"prompt",title,message:String(m??""),value:String(value??"")});}
+
 
 
 async function coinApi(action,payload={}){const user=auth.currentUser;if(!user)throw new Error("Please sign in to use Coins.");const token=await user.getIdToken();const {data,error}=await supabase.functions.invoke("create-game-upload",{body:{action,...payload},headers:{Authorization:"Bearer "+token}});if(error){let msg=error.message||"Coin service failed.";try{const r=error.context;if(r?.clone){const j=await r.clone().json();msg=j?.error||j?.message||msg;}}catch{}throw new Error(msg);}if(!data?.ok)throw new Error(data?.error||"Coin service failed.");return data;}
@@ -928,7 +935,7 @@ function initializeSupportBoard() {
             });
         } catch (error) {
             console.error("Pin message failed:", error);
-            alert("Only an authorized admin can pin a message.");
+            uiNotice("Only an authorized admin can pin a message.");
         } finally {
             button.disabled = false;
         }
@@ -1123,7 +1130,7 @@ async function performSignOut() {
         closeAuthModal();
     } catch (error) {
         console.error("Sign-out failed:", error);
-        alert("Unable to sign out. Please try again.");
+        uiNotice("Unable to sign out. Please try again.");
     }
 }
 
@@ -1291,21 +1298,21 @@ async function chooseOptionalFile(accept, label) {
 
 async function adminEditGame(item) {
     if (!isSuperAdmin()) throw new Error("Only the Super Admin can edit games.");
-    const name = window.prompt("Game / App name:", item.name || item.title || "");
+    const name = await uiPrompt("Game / App name:", item.name || item.title || "", "Edit listing");
     if (name === null) return;
-    if (!name.trim()) { alert("Name cannot be empty."); return; }
-    const description = window.prompt("Description:", item.description || "");
+    if (!name.trim()) { uiNotice("Name cannot be empty."); return; }
+    const description = await uiPrompt("Description:", item.description || "", "Edit description");
     if (description === null) return;
-    const category = window.prompt("Category (Action, Adventure, Racing, Puzzle, Other):", item.category || "Other");
+    const category = await uiPrompt("Category (Action, Adventure, Racing, Puzzle, Other):", item.category || "Other", "Choose category");
     if (category === null) return;
-    const coinCostText = window.prompt("Coin price (0 = free):", String(Math.max(0, Math.floor(Number(item.coinCost) || 0))));
+    const coinCostText = await uiPrompt("Coin price (0 = free):", String(Math.max(0, Math.floor(Number(item.coinCost) || 0))), "Set coin price");
     if (coinCostText === null) return;
     const coinCost = Number(coinCostText);
-    if (!Number.isSafeInteger(coinCost) || coinCost < 0 || coinCost > 1000000) { alert("Enter a whole number from 0 to 1,000,000."); return; }
+    if (!Number.isSafeInteger(coinCost) || coinCost < 0 || coinCost > 1000000) { uiNotice("Enter a whole number from 0 to 1,000,000."); return; }
     const allowed = ["Action", "Adventure", "Racing", "Puzzle", "Other"];
-    if (!allowed.includes(category.trim())) { alert("Please enter a valid category."); return; }
+    if (!allowed.includes(category.trim())) { uiNotice("Please enter a valid category."); return; }
 
-    const replaceIcon = window.confirm("Do you also want to replace the game icon? Press Cancel to keep the current icon.");
+    const replaceIcon = await uiConfirm("Do you also want to replace the game icon? Cancel keeps the current icon.", "Replace game icon?");
     let iconFile = null;
     if (replaceIcon) iconFile = await chooseOptionalFile("image/*", "Choose game icon");
     if (replaceIcon && !iconFile) return;
@@ -1313,9 +1320,9 @@ async function adminEditGame(item) {
         throw new Error("Choose an image no larger than 10 MB.");
     }
 
-    let replacePackage = window.confirm("Do you also want to replace the game package file? Press Cancel to keep the current package.");
+    let replacePackage = await uiConfirm("Do you also want to replace the game package file? Cancel keeps the current package.", "Replace game package?");
     if (coinCost > 0 && (item.storageBucket !== "uikimodder-paid-files" || !item.storagePath) && !replacePackage) {
-        alert("To make this item paid, its package must be re-uploaded into protected storage. Select a package file in the next step.");
+        uiNotice("To make this item paid, its package must be re-uploaded into protected storage. Select a package file in the next step.");
         replacePackage = true;
     }
     let packageFile = null;
@@ -1371,7 +1378,7 @@ async function adminEditGame(item) {
     renderGames();
     renderApps();
     if (oldPathsToRemove.length) await cleanupSupabaseUploads([...new Set(oldPathsToRemove)]);
-    alert("Game updated successfully.");
+    uiNotice("Game updated successfully.");
 }
 
 function getSupabaseObjectPath(url) {
@@ -1386,7 +1393,7 @@ function getSupabaseObjectPath(url) {
 
 async function adminDeleteGame(item) {
     if (!isSuperAdmin()) throw new Error("Only the Super Admin can delete games.");
-    if (!window.confirm('Delete "' + (item.name || item.title || "this item") + '" permanently?')) return;
+    if (!(await uiConfirm('Delete "' + (item.name || item.title || "this item") + '" permanently? This cannot be undone.', "Delete listing?"))) return;
     const paths = [String(item.storagePath || ""), getSupabaseObjectPath(item.imageUrl)]
         .filter((path) => path && path.startsWith("published/" + auth.currentUser.uid + "/"));
     await deleteDoc(doc(db, "games", item.id));
@@ -1395,7 +1402,7 @@ async function adminDeleteGame(item) {
     renderGames();
     renderApps();
     if (paths.length) await cleanupSupabaseUploads([...new Set(paths)], true);
-    alert("Game deleted from the library and its stored files were removed.");
+    uiNotice("Game deleted from the library and its stored files were removed.");
 }
 function initializeGameControls() {
     ["#gamesContainer", "#appsContainer"].forEach((selector) => {
@@ -1430,7 +1437,7 @@ function initializeGameControls() {
                     if (action === "delete") await adminDeleteGame(item);
                 } catch (error) {
                     console.error("Admin game action failed:", error);
-                    alert("Action failed: " + (error.message || "Please try again."));
+                    uiNotice("Action failed: " + (error.message || "Please try again."));
                 } finally {
                     actionButton.disabled = false;
                 }
@@ -1644,7 +1651,7 @@ function initializeNavigation() {
         const username=String($("#creatorUid")?.value||"").trim().toLowerCase();
         const status=$("#creatorManageStatus"),button=$("#creatorRemoveBtn");
         if(!/^[a-z0-9_]{3,20}$/.test(username)){if(status)status.textContent="Enter the creator's username.";return;}
-        if(!window.confirm("Remove Content Creator access from @"+username+"?"))return;
+        if(!await uiConfirm("Remove Content Creator access from @"+username+"?", "Remove creator access?"))return;
         button.disabled=true;
         if(status)status.textContent="Finding creator account...";
         try{
