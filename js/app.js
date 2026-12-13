@@ -448,6 +448,11 @@ async function checkCurrentUserAdmin(user) {
     }
 }
 
+function showSupportBoardWithInbox() {
+    showSupportBoard();
+    setSupportMode("inbox");
+}
+
 function showSupportBoard() {
     hideMainViews();
     $("#supportSection")?.classList.remove("hidden");
@@ -458,25 +463,23 @@ function showSupportBoard() {
 }
 
 function setSupportMode(mode) {
-    activeSupportMode = mode === "public" ? "public" : "private";
+    activeSupportMode = ["public", "inbox"].includes(mode) ? mode : "private";
     const user = auth.currentUser;
-
-    if (dmPublicMessagesUnsubscribe) {
-        dmPublicMessagesUnsubscribe();
-        dmPublicMessagesUnsubscribe = null;
-    }
+    if (dmPublicMessagesUnsubscribe) { dmPublicMessagesUnsubscribe(); dmPublicMessagesUnsubscribe = null; }
     stopDirectMessageListeners();
+    if (activeSupportMode !== "inbox") stopUserChatListeners();
 
     $("#dmPrivateModeBtn")?.classList.toggle("is-active", activeSupportMode === "private");
     $("#dmPublicModeBtn")?.classList.toggle("is-active", activeSupportMode === "public");
+    $("#dmInboxModeBtn")?.classList.toggle("is-active", activeSupportMode === "inbox");
     $("#dmPrivateModeBtn")?.setAttribute("aria-pressed", String(activeSupportMode === "private"));
     $("#dmPublicModeBtn")?.setAttribute("aria-pressed", String(activeSupportMode === "public"));
+    $("#dmInboxModeBtn")?.setAttribute("aria-pressed", String(activeSupportMode === "inbox"));
     $("#dmPrivateModePanel")?.classList.toggle("hidden", activeSupportMode !== "private");
     $("#dmPublicModePanel")?.classList.toggle("hidden", activeSupportMode !== "public");
-    $("#dmTopSubtitle").textContent = activeSupportMode === "private"
-        ? "Private support conversation"
-        : "Public community conversation";
-    $("#dmSecureLabel").textContent = activeSupportMode === "private" ? "PRIVATE" : "PUBLIC";
+    $("#dmInboxModePanel")?.classList.toggle("hidden", activeSupportMode !== "inbox");
+    $("#dmTopSubtitle").textContent = activeSupportMode === "private" ? "Private support conversation" : activeSupportMode === "public" ? "Public community conversation" : "Your private player conversations";
+    $("#dmSecureLabel").textContent = activeSupportMode === "private" ? "PRIVATE" : activeSupportMode === "public" ? "PUBLIC" : "INBOX";
 
     if (activeSupportMode === "private") {
         $("#dmSignInPanel")?.classList.toggle("hidden", Boolean(user));
@@ -485,10 +488,15 @@ function setSupportMode(mode) {
         if (!user) stopDirectMessageListeners();
         else if (currentUserIsAdmin) loadOwnerInbox();
         else loadUserConversation(user);
-    } else {
+    } else if (activeSupportMode === "public") {
         $("#dmPublicSignInPanel")?.classList.toggle("hidden", Boolean(user));
         $("#dmPublicChat")?.classList.toggle("hidden", !user);
         if (user) loadPublicChat();
+    } else {
+        $("#userInboxSignIn")?.classList.toggle("hidden", Boolean(user));
+        $("#userChatsInbox")?.classList.toggle("hidden", !user);
+        $("#userPrivateChat")?.classList.add("hidden");
+        if (user) loadUserChatsInbox(); else stopUserChatListeners();
     }
 }
 
@@ -782,6 +790,8 @@ function initializeSupportBoard() {
     $("#dmPublicSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
     $("#dmPrivateModeBtn")?.addEventListener("click", () => setSupportMode("private"));
     $("#dmPublicModeBtn")?.addEventListener("click", () => setSupportMode("public"));
+    $("#dmInboxModeBtn")?.addEventListener("click", () => setSupportMode("inbox"));
+    $("#userInboxSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
 
     $("#dmPublicMessageForm")?.addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -986,6 +996,9 @@ async function openUserPrivateChat(peer) {
     const me=auth.currentUser;
     if(!me||!peer?.uid||peer.uid===me.uid)return;
     activeUserChatPeer=peer;
+    showSupportBoardWithInbox();
+    $("#userChatsInbox")?.classList.add("hidden");
+    $("#userPrivateChat")?.classList.remove("hidden");
     const id=userConversationId(me.uid,peer.uid);
     activeUserConversationId=id;
     const names={[me.uid]:me.displayName||me.email?.split("@")[0]||"Gamer",[peer.uid]:peer.displayName||peer.username||"Gamer"};
@@ -1021,6 +1034,7 @@ function loadUserChatsInbox() {
       const docs=snapshot.docs.slice().sort((a,b)=>{
         const av=a.data().lastMessageAt?.toMillis?.()||0,bv=b.data().lastMessageAt?.toMillis?.()||0;return bv-av;
       });
+      const count=$("#userChatsCount");if(count)count.textContent=String(docs.length);
       box.innerHTML=docs.length?docs.map(d=>{
         const data=d.data(),peerUid=(data.participantUids||[]).find(x=>x!==user.uid),peerName=data.participantNames?.[peerUid]||"UIKIMODDER Player";
         return '<button type="button" class="universal-result-card" data-open-user-chat="'+escapeHTML(d.id)+'" data-peer-uid="'+escapeHTML(peerUid||"")+'" data-peer-name="'+escapeHTML(peerName)+'"><span class="universal-result-art">✉</span><span><strong>'+escapeHTML(peerName)+'</strong><small>'+escapeHTML(data.lastMessage||"Private conversation")+'</small></span><b>›</b></button>';
@@ -1051,9 +1065,7 @@ function initializeUniversalSearch() {
     });
     $("#publicProfileBack")?.addEventListener("click",()=>{$("#publicUserProfile")?.classList.add("hidden");$("#universalSearchResults")?.classList.remove("hidden");});
     $("#publicProfileMessage")?.addEventListener("click",()=>{if(activeUserChatPeer)openUserPrivateChat(activeUserChatPeer).catch(e=>$("#userChatStatus").textContent=e.message);});
-    $("#userChatsToggle")?.addEventListener("click",()=>{
-      $("#publicUserProfile")?.classList.add("hidden");$("#userPrivateChat")?.classList.add("hidden");$("#universalSearchResults")?.classList.add("hidden");$("#userChatsInbox")?.classList.remove("hidden");loadUserChatsInbox();
-    });
+    $("#userChatsToggle")?.addEventListener("click",()=>showSupportBoardWithInbox());
     $("#userChatsList")?.addEventListener("click",async event=>{
       const b=event.target.closest("[data-open-user-chat]");if(!b)return;
       const uid=b.dataset.peerUid;if(!uid)return;

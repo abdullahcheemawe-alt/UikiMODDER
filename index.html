@@ -18,7 +18,7 @@
 
     <!-- CSS -->
     <link rel="icon" type="image/webp" href="./assets/uikimodder-logo.webp?v=1">
-    <link rel="stylesheet" href="style.css?v=44">
+    <link rel="stylesheet" href="style.css?v=45">
 </head>
 
 <body>
@@ -603,10 +603,12 @@
             <span id="dmSecureLabel" class="dm-secure-label">PRIVATE</span>
         </div>
 
-        <div class="dm-mode-switch" role="group" aria-label="Message visibility">
+        <div class="dm-mode-switch" role="group" aria-label="Message sections">
             <button id="dmPrivateModeBtn" class="is-active" type="button" aria-pressed="true">Private</button>
             <span aria-hidden="true">/</span>
             <button id="dmPublicModeBtn" type="button" aria-pressed="false">Public</button>
+            <span aria-hidden="true">/</span>
+            <button id="dmInboxModeBtn" type="button" aria-pressed="false">Inbox</button>
         </div>
 
         <div id="dmPrivateModePanel">
@@ -688,6 +690,38 @@
     </section>
 
 
+        <div id="dmInboxModePanel" class="hidden">
+            <div id="userInboxSignIn" class="dm-signin-panel hidden">
+                <span class="dm-eyebrow">YOUR PRIVATE INBOX</span>
+                <h1>Your conversations.</h1>
+                <p>Sign in to see messages from other UIKIMODDER players.</p>
+                <button id="userInboxSignInBtn" type="button">SIGN IN TO OPEN INBOX</button>
+            </div>
+            <section id="userChatsInbox" class="user-chats-inbox hidden">
+                <div class="dm-inbox-heading">
+                    <div><span class="dm-eyebrow">YOUR PRIVATE MESSAGES</span><h2>Inbox</h2></div>
+                    <span id="userChatsCount" class="dm-count-pill">0</span>
+                </div>
+                <div id="userChatsList" class="user-chats-list">
+                    <div class="universal-search-empty">Your private chats will appear here.</div>
+                </div>
+            </section>
+            <section id="userPrivateChat" class="user-private-chat hidden">
+                <div class="dm-chat-header">
+                    <button id="userChatBack" class="dm-back-btn" type="button">←</button>
+                    <div class="dm-avatar" id="userChatAvatar">G</div>
+                    <div><strong id="userChatName">Player</strong><span id="userChatUsername">Private conversation</span></div>
+                </div>
+                <div id="userChatMessages" class="dm-messages"></div>
+                <form id="userChatForm" class="dm-compose">
+                    <input id="userChatInput" type="text" maxlength="1500" placeholder="Write a private message..." autocomplete="off" required>
+                    <button type="submit">Send</button>
+                </form>
+                <p id="userChatStatus" class="dm-status" role="status" aria-live="polite"></p>
+            </section>
+        </div>
+    </section>
+
     <!-- UNIVERSAL SEARCH / PUBLIC PLAYER PROFILES -->
     <section id="peopleSearchSection" class="secondary-view hidden">
       <div class="view-heading">
@@ -716,23 +750,7 @@
           <button id="publicProfileMessage" type="button">MESSAGE PLAYER</button>
         </div>
       </section>
-      <section id="userChatsInbox" class="user-chats-inbox hidden">
-        <div class="dm-inbox-heading"><div><span class="dm-eyebrow">PRIVATE MESSAGES</span><h2>Your Chats</h2></div></div>
-        <div id="userChatsList" class="user-chats-list"><div class="universal-search-empty">Your private chats will appear here.</div></div>
-      </section>
-      <section id="userPrivateChat" class="user-private-chat hidden">
-        <div class="dm-chat-header">
-          <button id="userChatBack" class="dm-back-btn" type="button">←</button>
-          <div class="dm-avatar" id="userChatAvatar">G</div>
-          <div><strong id="userChatName">Player</strong><span id="userChatUsername">Private conversation</span></div>
-        </div>
-        <div id="userChatMessages" class="dm-messages"></div>
-        <form id="userChatForm" class="dm-compose">
-          <input id="userChatInput" type="text" maxlength="1500" placeholder="Write a private message..." autocomplete="off" required>
-          <button type="submit">Send</button>
-        </form>
-        <p id="userChatStatus" class="dm-status" role="status" aria-live="polite"></p>
-      </section>
+
     </section>
 
     <!-- MOBILE / APP-STYLE BOTTOM NAVIGATION -->

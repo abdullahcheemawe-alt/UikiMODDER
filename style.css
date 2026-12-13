@@ -3818,3 +3818,16 @@ body { padding-bottom: 92px; }
 .user-private-chat .dm-messages{min-height:260px;max-height:55vh;overflow-y:auto;margin:12px 0}
 .user-private-chat .dm-back-btn{flex:0 0 auto}
 @media(max-width:520px){.universal-search-box{min-height:58px}.public-profile-card{padding:22px 14px}.universal-result-card{padding:11px}}
+
+
+/* Inbox tab and direct player conversation list */
+.dm-mode-switch #dmInboxModeBtn{border:0;background:transparent;color:#9eaccb;padding:12px 14px;border-radius:12px;font:inherit;font-weight:750}
+.dm-mode-switch #dmInboxModeBtn.is-active{color:#06142e;background:linear-gradient(110deg,#16dbe8,#8b72ff);box-shadow:0 7px 22px rgba(25,205,236,.18)}
+#dmInboxModePanel{width:100%;margin-top:18px}
+#dmInboxModePanel .user-chats-inbox{display:block;width:100%}
+#dmInboxModePanel .user-chats-list{display:grid;gap:11px;margin-top:16px}
+#dmInboxModePanel .universal-result-card{min-height:72px;border-color:rgba(0,225,245,.2);background:linear-gradient(120deg,rgba(13,24,58,.96),rgba(24,20,62,.92));box-shadow:0 8px 22px rgba(0,0,0,.12)}
+#dmInboxModePanel .user-private-chat{display:block;padding:14px;border:1px solid rgba(0,225,245,.2);border-radius:20px;background:rgba(8,15,40,.8)}
+#dmInboxModePanel .user-private-chat .dm-chat-header{display:flex;align-items:center;gap:12px}
+#dmInboxModePanel .user-private-chat .dm-messages{min-height:260px;max-height:55vh;overflow-y:auto;margin:14px 0}
+@media(max-width:520px){.dm-mode-switch{gap:4px}.dm-mode-switch #dmInboxModeBtn{padding:10px 9px;font-size:13px}}
