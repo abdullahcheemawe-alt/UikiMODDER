@@ -3831,3 +3831,8 @@ body { padding-bottom: 92px; }
 #dmInboxModePanel .user-private-chat .dm-chat-header{display:flex;align-items:center;gap:12px}
 #dmInboxModePanel .user-private-chat .dm-messages{min-height:260px;max-height:55vh;overflow-y:auto;margin:14px 0}
 @media(max-width:520px){.dm-mode-switch{gap:4px}.dm-mode-switch #dmInboxModeBtn{padding:10px 9px;font-size:13px}}
+
+/* Message tabs: keep all three panels in the same support section without artificial vertical gaps. */
+#supportSection #dmInboxModePanel{width:100%;margin:0;padding:0}
+#supportSection #dmInboxModePanel .user-chats-inbox{margin-top:0}
+#supportSection #dmInboxModePanel .user-private-chat{margin-top:0}
