@@ -783,20 +783,46 @@ function initializeSupportBoard() {
     $("#dmAdminReplyForm")?.addEventListener("submit", async (event) => {
         event.preventDefault();
         const user = auth.currentUser;
-        const conversationId = dmActiveConversationId;
         const input = $("#dmAdminReplyInput");
         const button = event.currentTarget.querySelector("button");
-        const value = input.value.trim();
-        if (!user || !currentUserIsAdmin || !conversationId || !value) return;
+        const status = $("#dmAdminReplyStatus");
+        const value = input?.value.trim() || "";
+
+        if (!user) {
+            if (status) status.textContent = "Your Boss session has expired. Sign in again.";
+            return;
+        }
+        if (!currentUserIsAdmin) {
+            if (status) status.textContent = "Boss permission was not detected. Refresh the page and sign in again.";
+            return;
+        }
+        if (!dmActiveConversationId) {
+            if (status) status.textContent = "Select a user conversation before sending a reply.";
+            return;
+        }
+        if (!value) {
+            if (status) status.textContent = "Write a message first.";
+            input?.focus();
+            return;
+        }
+
         button.disabled = true;
+        button.textContent = "Sending…";
+        if (status) status.textContent = "Sending private reply…";
         try {
-            await sendDMMessage(conversationId, user, value, true);
+            await sendDMMessage(dmActiveConversationId, user, value, true);
             input.value = "";
+            if (status) status.textContent = "Reply sent successfully.";
         } catch (error) {
-            console.error("Owner reply failed:", error);
-            alert("Reply could not be sent. Check the private messaging Firestore rules.");
+            console.error("Owner reply failed:", {
+                code: error?.code || "unknown",
+                message: error?.message || String(error),
+                error
+            });
+            if (status) status.textContent = getDMErrorMessage(error);
         } finally {
             button.disabled = false;
+            button.textContent = "Send";
         }
     });
 
@@ -804,9 +830,15 @@ function initializeSupportBoard() {
         const button = event.target.closest("[data-dm-conversation]");
         if (!button || !currentUserIsAdmin) return;
         dmActiveConversationId = button.dataset.dmConversation;
+        $("#dmConversationList")?.querySelectorAll("[data-dm-conversation]").forEach((item) => {
+            item.classList.toggle("is-active", item === button);
+        });
         $("#dmAdminReplyForm")?.classList.remove("hidden");
-        loadOwnerInbox();
+        const status = $("#dmAdminReplyStatus");
+        if (status) status.textContent = "";
+        // Keep the inbox listener alive; only switch the selected conversation.
         watchDMConversation(dmActiveConversationId, true);
+        $("#dmAdminReplyInput")?.focus();
     });
 
     $("#dmAdminMessages")?.addEventListener("click", async (event) => {
