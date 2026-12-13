@@ -460,7 +460,7 @@ function dmSafeText(value) {
 function renderDMMessages(container, snapshot, isOwnerView, pinned) {
     if (!container) return;
     if (snapshot.empty) {
-        container.innerHTML = '<div class="dm-chat-empty"><strong>How can we help?</strong><span>Send a private message to the UIKIMODDER owner. Only you and authorized admins can read this conversation.</span></div>';
+        container.innerHTML = '<div class="dm-chat-empty"><strong>How can we help?</strong><span>Send a private message to the UIKIMODDER Boss. Only you and authorized admins can read this conversation.</span></div>';
         return;
     }
     container.innerHTML = snapshot.docs.map((entry) => {
@@ -521,7 +521,7 @@ async function loadUserConversation(user) {
     dmConversationUnsubscribe = onSnapshot(conversationRef, (snapshot) => {
         if (!snapshot.exists()) {
             const box = $("#dmUserMessages");
-            if (box) box.innerHTML = '<div class="dm-chat-empty"><strong>Welcome to Contact Owner.</strong><span>Send your first private message below. Our team will reply here.</span></div>';
+            if (box) box.innerHTML = '<div class="dm-chat-empty"><strong>Welcome to private messages.</strong><span>Send your first private message below. Our team will reply here.</span></div>';
             $("#dmUserPinned")?.classList.add("hidden");
             return;
         }
@@ -825,7 +825,7 @@ function initializeSupportBoard() {
             input.value = "";
             if (status) status.textContent = "Reply sent successfully.";
         } catch (error) {
-            console.error("Owner reply failed:", {
+            console.error("Boss reply failed:", {
                 code: error?.code || "unknown",
                 message: error?.message || String(error),
                 error
