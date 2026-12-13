@@ -449,8 +449,12 @@ async function checkCurrentUserAdmin(user) {
 }
 
 function showSupportBoardWithInbox() {
-    showSupportBoard();
+    hideMainViews();
+    $("#supportSection")?.classList.remove("hidden");
+    $("#bottomNav")?.classList.remove("hidden");
+    setActiveBottomTab("support");
     setSupportMode("inbox");
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showSupportBoard() {
@@ -1047,7 +1051,7 @@ function loadUserChatsInbox() {
       const box=$("#userChatsList");
       if(box){
         const detail=error?.code==="permission-denied"
-          ?"Permission denied. Publish the latest Firestore rules for userConversations."
+          ?"Inbox access was denied. Check that the conversation document has participantUids containing your signed-in UID and that these rules are published in the same Firebase project."
           :getDMErrorMessage(error);
         box.innerHTML='<div class="universal-search-empty">'+escapeHTML(detail)+'</div>';
       }
@@ -1483,12 +1487,12 @@ async function makeUploadOptimizedIcon(file) {
     }
 }
 
-async function createSignedUploadBatch(files, action = "upload") {
+async function createSignedUploadBatch(files, action = "upload", itemType = "game", coinCost = 0) {
     const user = auth.currentUser;
     if (!user) throw new Error("Please sign in again before uploading.");
     const token = await user.getIdToken();
     const { data, error } = await supabase.functions.invoke("create-game-upload", {
-        body: { files, action },
+        body: { files, action, itemType, coinCost },
         headers: { Authorization: "Bearer " + token }
     });
     if (error) {
@@ -1702,7 +1706,7 @@ function initializeNavigation() {
             setStatus($("#uploadStatus"), "Content Creators can upload games only.", true);
             return;
         }
-        const coinCost=Math.floor(Number($("#coinCost")?.value||0));
+        const coinCost=currentUserIsCreator && !isSuperAdmin(user) ? 0 : Math.floor(Number($("#coinCost")?.value||0));
         if(!Number.isSafeInteger(coinCost)||coinCost<0||coinCost>1000000){setStatus($("#uploadStatus"),"Enter a valid coin price from 0 to 1,000,000.",true);return;}
         const iconFile = $("#gameIcon")?.files?.[0];
         const file = $("#gameFile")?.files?.[0];
@@ -1743,7 +1747,7 @@ function initializeNavigation() {
             uploadFiles.push({ kind: "package", name: file.name, size: file.size, bucket: coinCost>0 ? "uikimodder-paid-files" : "uikimodder-files" });
 
             setStatus($("#uploadStatus"), "Preparing secure Supabase upload...");
-            const signedBatch = await createSignedUploadBatch(uploadFiles);
+            const signedBatch = await createSignedUploadBatch(uploadFiles, "upload", itemType, coinCost);
             createdPaths = signedBatch.uploads.map((item) => item.path);
             const iconUpload = signedBatch.uploads.find((item) => item.kind === "icon");
             const packageUpload = signedBatch.uploads.find((item) => item.kind === "package");
@@ -2012,6 +2016,15 @@ function initializeAuthentication() {
             if(packageHelp) packageHelp.textContent = allowed && !isBossAccount
                 ? "Select the game package from your device. Maximum 50 MB."
                 : "Select the game or app package from your device. Maximum 50 MB.";
+            const creatorOnly = allowed && !isBossAccount;
+            const coinPriceLabel = document.querySelector('label[for="coinCost"]');
+            const coinPriceInput = $("#coinCost");
+            if(coinPriceLabel) coinPriceLabel.classList.toggle("hidden", creatorOnly);
+            if(coinPriceInput) {
+                coinPriceInput.classList.toggle("hidden", creatorOnly);
+                if(creatorOnly) coinPriceInput.value = "0";
+            }
+            if(coinPriceInput?.nextElementSibling) coinPriceInput.nextElementSibling.classList.toggle("hidden", creatorOnly);
         }).catch((error)=>console.warn("Creator role refresh:",error));
 
         if (user) {
@@ -2023,6 +2036,9 @@ function initializeAuthentication() {
             else showStore(false);
         } else {
             bottomNav?.classList.remove("admin-mode");
+            document.querySelector('label[for="coinCost"]')?.classList.remove("hidden");
+            $("#coinCost")?.classList.remove("hidden");
+            if($("#coinCost")?.nextElementSibling) $("#coinCost").nextElementSibling.classList.remove("hidden");
             document.documentElement.dataset.auth = "signed-out";
             allGames = [];
             if (supportIsOpen) {
