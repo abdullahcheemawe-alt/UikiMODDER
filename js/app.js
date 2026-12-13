@@ -172,7 +172,56 @@ async function createGiftCode(){
     }finally{if(button){button.disabled=false;button.textContent="CREATE SUPER GIFT";}}
 }
 function showCoins(){if(!auth.currentUser)return openAuthModal("signin");hideMainViews();$("#coinsSection")?.classList.remove("hidden");$("#bottomNav")?.classList.remove("hidden");setActiveBottomTab("coins");refreshCoinWallet();window.scrollTo({top:0,behavior:"smooth"});}
-async function handleItemDownload(event){event.preventDefault();const id=$("#detailDownloadBtn")?.dataset.itemId,item=allGames.find(x=>String(x.id)===String(id));if(!item)return;const button=$("#detailDownloadBtn"),note=$("#detailDownloadNote"),cost=Math.max(0,Math.floor(Number(item.coinCost)||0)),original=button.innerHTML;button.disabled=true;button.innerHTML='<span>⌛</span> VERIFYING...';try{if(item.storagePath){const r=await coinApi(cost>0?"purchase":"download",{itemId:item.id});if(Number.isFinite(Number(r.balance))){currentCoinBalance=Number(r.balance);walletHasLoaded=true;try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}}renderCoinBalance();note.style.color="";note.textContent=cost>0?(cost+" coins deducted for this download. New balance: "+currentCoinBalance+"."):"Free download verified.";const url=getSafeExternalUrl(r.url);if(!url)throw new Error("Secure download link invalid.");window.location.assign(url);}else{if(cost>0)throw new Error("Paid package needs to be re-uploaded by the admin.");const url=getSafeExternalUrl(item.downloadUrl||item.packageStorageUrl||item.fileUrl||item.url||"");if(!url)throw new Error("Download is not available yet.");window.location.assign(url);}}catch(e){note.textContent=e.message||"Download could not be verified.";note.style.color="#ff8a9d";}finally{button.disabled=false;button.innerHTML=original;}}
+async function handleItemDownload(event){
+    event.preventDefault();
+    const id=$("#detailDownloadBtn")?.dataset.itemId;
+    const item=allGames.find(x=>String(x.id)===String(id));
+    if(!item)return;
+    const button=$("#detailDownloadBtn");
+    const note=$("#detailDownloadNote");
+    const cost=Math.max(0,Math.floor(Number(item.coinCost)||0));
+    const original=button.innerHTML;
+    button.disabled=true;
+    button.innerHTML='<span>⌛</span> VERIFYING...';
+    try{
+        if(cost>0&&!walletHasLoaded) await refreshCoinWallet();
+        if(cost>0&&walletHasLoaded&&currentCoinBalance<cost){
+            note.textContent="Insufficient Coins";
+            note.style.color="#ff8a9d";
+            return;
+        }
+        if(item.storagePath){
+            const r=await coinApi(cost>0?"purchase":"download",{itemId:item.id});
+            if(Number.isFinite(Number(r.balance))){
+                currentCoinBalance=Number(r.balance);
+                walletHasLoaded=true;
+                try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
+            }
+            renderCoinBalance();
+            note.style.color="";
+            note.textContent=cost>0?(cost+" coins deducted for this download. New balance: "+currentCoinBalance+"."):"Free download verified.";
+            const url=getSafeExternalUrl(r.url);
+            if(!url)throw new Error("Secure download link invalid.");
+            window.location.assign(url);
+        }else{
+            if(cost>0)throw new Error("Paid package needs to be re-uploaded by the admin.");
+            const url=getSafeExternalUrl(item.downloadUrl||item.packageStorageUrl||item.fileUrl||item.url||"");
+            if(!url)throw new Error("Download is not available yet.");
+            window.location.assign(url);
+        }
+    }catch(e){
+        const message=String(e?.message||"");
+        if(cost>0&&currentCoinBalance<cost&&/insufficient|authorization|permission|unauthorized/i.test(message)){
+            note.textContent="Insufficient Coins";
+        }else{
+            note.textContent=message||"Download could not be verified.";
+        }
+        note.style.color="#ff8a9d";
+    }finally{
+        button.disabled=false;
+        button.innerHTML=original;
+    }
+}
 
 function setStatus(element, message, isError = false) {
     if (!element) return;
