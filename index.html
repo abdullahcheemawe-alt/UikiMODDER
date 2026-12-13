@@ -18,7 +18,7 @@
 
     <!-- CSS -->
     <link rel="icon" type="image/webp" href="./assets/uikimodder-logo.webp?v=1">
-    <link rel="stylesheet" href="style.css?v=43">
+    <link rel="stylesheet" href="style.css?v=44">
 </head>
 
 <body>
@@ -685,6 +685,54 @@
                 <p class="dm-public-guidance">Public messages are visible to all signed-in members. Keep personal information private and treat everyone respectfully.</p>
             </section>
         </div>
+    </section>
+
+
+    <!-- UNIVERSAL SEARCH / PUBLIC PLAYER PROFILES -->
+    <section id="peopleSearchSection" class="secondary-view hidden">
+      <div class="view-heading">
+        <span class="section-label">DISCOVER UIKIMODDER</span>
+        <h2>Search <span class="gradient-text">Everything.</span></h2>
+        <p>Find games, apps, and players by username.</p>
+      </div>
+      <div class="universal-search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="universalSearchInput" type="search" placeholder="Search games, apps, or username..." autocomplete="off">
+      </div>
+      <div class="universal-search-actions">
+        <button id="userChatsToggle" type="button">YOUR PRIVATE CHATS</button>
+      </div>
+      <div id="universalSearchResults" class="universal-search-results">
+        <div class="universal-search-empty">Start typing to find games, apps, or players.</div>
+      </div>
+      <section id="publicUserProfile" class="public-user-profile hidden">
+        <button id="publicProfileBack" class="dm-back-btn" type="button">← Back to Search</button>
+        <div class="public-profile-card">
+          <div id="publicProfileAvatar" class="public-profile-avatar">G</div>
+          <span class="section-label">PLAYER PROFILE</span>
+          <h3 id="publicProfileName">Gamer</h3>
+          <p id="publicProfileUsername">username</p>
+          <div class="public-profile-coins"><small>COIN BALANCE</small><strong id="publicProfileCoins">Loading...</strong><span>UIKIMODDER Coins</span></div>
+          <button id="publicProfileMessage" type="button">MESSAGE PLAYER</button>
+        </div>
+      </section>
+      <section id="userChatsInbox" class="user-chats-inbox hidden">
+        <div class="dm-inbox-heading"><div><span class="dm-eyebrow">PRIVATE MESSAGES</span><h2>Your Chats</h2></div></div>
+        <div id="userChatsList" class="user-chats-list"><div class="universal-search-empty">Your private chats will appear here.</div></div>
+      </section>
+      <section id="userPrivateChat" class="user-private-chat hidden">
+        <div class="dm-chat-header">
+          <button id="userChatBack" class="dm-back-btn" type="button">←</button>
+          <div class="dm-avatar" id="userChatAvatar">G</div>
+          <div><strong id="userChatName">Player</strong><span id="userChatUsername">Private conversation</span></div>
+        </div>
+        <div id="userChatMessages" class="dm-messages"></div>
+        <form id="userChatForm" class="dm-compose">
+          <input id="userChatInput" type="text" maxlength="1500" placeholder="Write a private message..." autocomplete="off" required>
+          <button type="submit">Send</button>
+        </form>
+        <p id="userChatStatus" class="dm-status" role="status" aria-live="polite"></p>
+      </section>
     </section>
 
     <!-- MOBILE / APP-STYLE BOTTOM NAVIGATION -->

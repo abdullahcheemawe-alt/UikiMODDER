@@ -31,7 +31,8 @@ import {
     query,
     orderBy,
     limit,
-    runTransaction
+    runTransaction,
+    where
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 import { supabase, SUPABASE_PUBLISHABLE_KEY } from "./supabase.js?v=3";
@@ -62,6 +63,11 @@ let dmActiveConversationId = null;
 let dmConversations = [];
 let dmPublicMessagesUnsubscribe = null;
 let activeSupportMode = "private";
+let userChatsInboxUnsubscribe = null;
+let userChatMessagesUnsubscribe = null;
+let activeUserConversationId = null;
+let activeUserChatPeer = null;
+let universalSearchTimer = null;
 let currentCoinBalance=0, walletTransactions=[], walletBusy=false, walletHasLoaded=false;
 const walletCacheKey=(uid)=>"uiki_coin_wallet_"+uid;
 function restoreCoinWalletCache(user){
@@ -264,6 +270,7 @@ function setActiveBottomTab(view) {
 
 function hideMainViews() {
     if (typeof stopDirectMessageListeners === "function") stopDirectMessageListeners();
+    stopUserChatListeners();
     if (supportPostsUnsubscribe) {
         supportPostsUnsubscribe();
         supportPostsUnsubscribe = null;
@@ -279,6 +286,7 @@ function hideMainViews() {
     $("#itemDetailSection")?.classList.add("hidden");
     $("#supportSection")?.classList.add("hidden");
     $("#coinsSection")?.classList.add("hidden");
+    $("#peopleSearchSection")?.classList.add("hidden");
 }
 
 function showStore(scroll = true) {
@@ -288,6 +296,20 @@ function showStore(scroll = true) {
     setActiveBottomTab("games");
     if (scroll) $("#storeSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
     loadGames();
+}
+
+function showPeopleSearch() {
+    if (!auth.currentUser) return openAuthModal("signin");
+    hideMainViews();
+    $("#peopleSearchSection")?.classList.remove("hidden");
+    $("#bottomNav")?.classList.remove("hidden");
+    setActiveBottomTab("search");
+    $("#publicUserProfile")?.classList.add("hidden");
+    $("#userPrivateChat")?.classList.add("hidden");
+    $("#userChatsInbox")?.classList.add("hidden");
+    $("#universalSearchResults")?.classList.remove("hidden");
+    loadUserChatsInbox();
+    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function showApps() {
@@ -893,6 +915,161 @@ function initializeSupportBoard() {
         } finally {
             button.disabled = false;
         }
+    });
+}
+
+
+function stopUserChatListeners() {
+    if (userChatsInboxUnsubscribe) { userChatsInboxUnsubscribe(); userChatsInboxUnsubscribe = null; }
+    if (userChatMessagesUnsubscribe) { userChatMessagesUnsubscribe(); userChatMessagesUnsubscribe = null; }
+}
+function safeUserDisplay(profile, fallback="Gamer") {
+    return String(profile?.displayName || fallback || "Gamer").slice(0,40);
+}
+function renderUniversalSearch(term) {
+    const box=$("#universalSearchResults");
+    if(!box)return;
+    const q=String(term||"").trim().toLowerCase();
+    if(!q){box.innerHTML='<div class="universal-search-empty">Start typing to find games, apps, or players.</div>';return;}
+    const matches=allGames.filter(item=>{
+      const name=String(item.name||item.title||item.gameName||"").toLowerCase();
+      const desc=String(item.description||"").toLowerCase();
+      return name.includes(q)||desc.includes(q);
+    }).slice(0,12);
+    const items=matches.map(item=>{
+      const title=item.name||item.title||item.gameName||"Untitled";
+      const kind=String(item.type||"game").toLowerCase()==="app"?"APP":"GAME";
+      const image=getSafeExternalUrl(item.imageUrl||item.iconUrl||item.thumbnail||item.image||"");
+      return '<button type="button" class="universal-result-card" data-universal-item="'+escapeHTML(item.id)+'"><span class="universal-result-art">'+(image?'<img src="'+escapeHTML(image)+'" alt="">':(kind==="APP"?"▦":"🎮"))+'</span><span><strong>'+escapeHTML(title)+'</strong><small>'+kind+' · '+escapeHTML(item.category||"UIKIMODDER")+'</small></span><b>›</b></button>';
+    }).join("");
+    box.innerHTML=items||'<div class="universal-search-empty">No games or apps found for this search.</div>';
+    if(/^[a-z0-9_]{3,20}$/i.test(q)) {
+      getDoc(doc(db,"usernames",q)).then(async snap=>{
+        if(!snap.exists()||$("#universalSearchInput")?.value.trim().toLowerCase()!==q)return;
+        const uid=snap.data().uid;
+        if(!uid||uid===auth.currentUser?.uid)return;
+        const profileSnap=await getDoc(doc(db,"users",uid));
+        if(!profileSnap.exists())return;
+        const profile=profileSnap.data();
+        if($("#universalSearchInput")?.value.trim().toLowerCase()!==q)return;
+        const userCard='<button type="button" class="universal-result-card universal-user-result" data-public-user="'+escapeHTML(uid)+'"><span class="universal-result-art">♙</span><span><strong>'+escapeHTML(safeUserDisplay(profile))+'</strong><small>PLAYER · '+escapeHTML(profile.username||q)+'</small></span><b>VIEW ›</b></button>';
+        box.insertAdjacentHTML("afterbegin",userCard);
+      }).catch(error=>console.warn("Username lookup failed:",error));
+    }
+}
+async function openPublicUserProfile(uid) {
+    if(!auth.currentUser)return openAuthModal("signin");
+    if(uid===auth.currentUser.uid){showProfile();return;}
+    const profileSnap=await getDoc(doc(db,"users",uid));
+    if(!profileSnap.exists())throw new Error("This player profile is unavailable.");
+    const profile=profileSnap.data();
+    activeUserChatPeer={uid,username:String(profile.username||"player"),displayName:safeUserDisplay(profile)};
+    $("#universalSearchResults")?.classList.add("hidden");
+    $("#userChatsInbox")?.classList.add("hidden");
+    $("#publicUserProfile")?.classList.remove("hidden");
+    $("#userPrivateChat")?.classList.add("hidden");
+    $("#publicProfileName").textContent=activeUserChatPeer.displayName;
+    $("#publicProfileUsername").textContent=activeUserChatPeer.username;
+    $("#publicProfileAvatar").textContent=activeUserChatPeer.displayName.charAt(0).toUpperCase()||"G";
+    $("#publicProfileCoins").textContent="Loading...";
+    const button=$("#publicProfileMessage"); if(button)button.disabled=false;
+    try{
+      const result=await coinApi("profile_wallet",{targetUid:uid});
+      if(activeUserChatPeer?.uid===uid)$("#publicProfileCoins").textContent=Math.max(0,Number(result.balance)||0).toLocaleString();
+    }catch(error){
+      console.warn("Public coin balance unavailable:",error);
+      if(activeUserChatPeer?.uid===uid)$("#publicProfileCoins").textContent="Unavailable";
+    }
+}
+function userConversationId(a,b){return [String(a),String(b)].sort().join("__");}
+async function openUserPrivateChat(peer) {
+    const me=auth.currentUser;
+    if(!me||!peer?.uid||peer.uid===me.uid)return;
+    activeUserChatPeer=peer;
+    const id=userConversationId(me.uid,peer.uid);
+    activeUserConversationId=id;
+    const names={[me.uid]:me.displayName||me.email?.split("@")[0]||"Gamer",[peer.uid]:peer.displayName||peer.username||"Gamer"};
+    const ref=doc(db,"userConversations",id);
+    const snap=await getDoc(ref);
+    if(!snap.exists()){
+      await setDoc(ref,{participantUids:[me.uid,peer.uid],participantNames:names,createdAt:serverTimestamp(),lastMessage:"",lastMessageAt:serverTimestamp()});
+    }
+    $("#publicUserProfile")?.classList.add("hidden");
+    $("#universalSearchResults")?.classList.add("hidden");
+    $("#userChatsInbox")?.classList.add("hidden");
+    $("#userPrivateChat")?.classList.remove("hidden");
+    $("#userChatName").textContent=peer.displayName||peer.username||"Player";
+    $("#userChatUsername").textContent=peer.username||"Private conversation";
+    $("#userChatAvatar").textContent=(peer.displayName||peer.username||"G").charAt(0).toUpperCase();
+    if(userChatMessagesUnsubscribe)userChatMessagesUnsubscribe();
+    const messagesQuery=query(collection(db,"userConversations",id,"messages"),orderBy("createdAt","asc"),limit(200));
+    userChatMessagesUnsubscribe=onSnapshot(messagesQuery,snapshot=>{
+      const box=$("#userChatMessages");if(!box)return;
+      box.innerHTML=snapshot.empty?'<div class="dm-chat-empty">Start a private conversation.</div>':snapshot.docs.map(d=>{
+        const m=d.data(),own=m.authorUid===auth.currentUser?.uid;
+        return '<article class="dm-message-row '+(own?"is-own":"")+'"><div class="dm-message-bubble"><div class="dm-message-meta"><strong>'+escapeHTML(own?"You":m.authorName||"Player")+'</strong><time>'+escapeHTML(formatDMDate(m.createdAt))+'</time></div><p>'+dmSafeText(m.text)+'</p></div></article>';
+      }).join("");
+      box.scrollTop=box.scrollHeight;
+    },error=>{console.error("User chat read failed:",error);$("#userChatStatus").textContent=getDMErrorMessage(error);});
+}
+function loadUserChatsInbox() {
+    const user=auth.currentUser;if(!user)return;
+    if(userChatsInboxUnsubscribe)userChatsInboxUnsubscribe();
+    const q=query(collection(db,"userConversations"),where("participantUids","array-contains",user.uid),limit(50));
+    userChatsInboxUnsubscribe=onSnapshot(q,snapshot=>{
+      const box=$("#userChatsList");if(!box)return;
+      const docs=snapshot.docs.slice().sort((a,b)=>{
+        const av=a.data().lastMessageAt?.toMillis?.()||0,bv=b.data().lastMessageAt?.toMillis?.()||0;return bv-av;
+      });
+      box.innerHTML=docs.length?docs.map(d=>{
+        const data=d.data(),peerUid=(data.participantUids||[]).find(x=>x!==user.uid),peerName=data.participantNames?.[peerUid]||"UIKIMODDER Player";
+        return '<button type="button" class="universal-result-card" data-open-user-chat="'+escapeHTML(d.id)+'" data-peer-uid="'+escapeHTML(peerUid||"")+'" data-peer-name="'+escapeHTML(peerName)+'"><span class="universal-result-art">✉</span><span><strong>'+escapeHTML(peerName)+'</strong><small>'+escapeHTML(data.lastMessage||"Private conversation")+'</small></span><b>›</b></button>';
+      }).join(""):'<div class="universal-search-empty">No private chats yet. Search for a player to start one.</div>';
+    },error=>{console.error("User chat inbox failed:",error);const box=$("#userChatsList");if(box)box.textContent="Could not load private chats. Check Firestore rules.";});
+}
+async function sendUserPrivateMessage(textValue) {
+    const me=auth.currentUser,peer=activeUserChatPeer,id=activeUserConversationId;
+    const clean=String(textValue||"").trim();
+    if(!me||!peer||!id||!clean||clean.length>1500)throw new Error("Write a message between 1 and 1500 characters.");
+    const ref=doc(db,"userConversations",id);
+    const snap=await getDoc(ref);
+    if(!snap.exists()||!(snap.data().participantUids||[]).includes(me.uid))throw new Error("This private conversation is unavailable.");
+    await addDoc(collection(db,"userConversations",id,"messages"),{text:clean,authorUid:me.uid,authorName:me.displayName||me.email?.split("@")[0]||"Gamer",createdAt:serverTimestamp()});
+    try{await updateDoc(ref,{lastMessage:clean.slice(0,140),lastMessageAt:serverTimestamp()});}catch(error){console.warn("Message saved; chat preview did not update:",error);}
+}
+function initializeUniversalSearch() {
+    $("#universalSearchInput")?.addEventListener("input",event=>{
+      clearTimeout(universalSearchTimer);
+      const value=event.target.value;
+      universalSearchTimer=setTimeout(()=>renderUniversalSearch(value),250);
+    });
+    $("#universalSearchResults")?.addEventListener("click",async event=>{
+      const userButton=event.target.closest("[data-public-user]");
+      if(userButton){try{await openPublicUserProfile(userButton.dataset.publicUser);}catch(e){$("#universalSearchResults").insertAdjacentHTML("beforeend",'<p class="dm-status">'+escapeHTML(e.message)+'</p>');}return;}
+      const itemButton=event.target.closest("[data-universal-item]");
+      if(itemButton){showItemDetails(itemButton.dataset.universalItem);return;}
+    });
+    $("#publicProfileBack")?.addEventListener("click",()=>{$("#publicUserProfile")?.classList.add("hidden");$("#universalSearchResults")?.classList.remove("hidden");});
+    $("#publicProfileMessage")?.addEventListener("click",()=>{if(activeUserChatPeer)openUserPrivateChat(activeUserChatPeer).catch(e=>$("#userChatStatus").textContent=e.message);});
+    $("#userChatsToggle")?.addEventListener("click",()=>{
+      $("#publicUserProfile")?.classList.add("hidden");$("#userPrivateChat")?.classList.add("hidden");$("#universalSearchResults")?.classList.add("hidden");$("#userChatsInbox")?.classList.remove("hidden");loadUserChatsInbox();
+    });
+    $("#userChatsList")?.addEventListener("click",async event=>{
+      const b=event.target.closest("[data-open-user-chat]");if(!b)return;
+      const uid=b.dataset.peerUid;if(!uid)return;
+      try{
+        const snap=await getDoc(doc(db,"users",uid));
+        const p=snap.exists()?snap.data():{};
+        await openUserPrivateChat({uid,username:p.username||"player",displayName:p.displayName||b.dataset.peerName||"Player"});
+      }catch(e){$("#userChatsList").insertAdjacentHTML("beforeend",'<p class="dm-status">'+escapeHTML(e.message)+'</p>');}
+    });
+    $("#userChatBack")?.addEventListener("click",()=>{$("#userPrivateChat")?.classList.add("hidden");$("#userChatsInbox")?.classList.remove("hidden");loadUserChatsInbox();});
+    $("#userChatForm")?.addEventListener("submit",async event=>{
+      event.preventDefault();const input=$("#userChatInput"),button=event.currentTarget.querySelector("button"),status=$("#userChatStatus"),value=input.value.trim();
+      if(!value)return;button.disabled=true;button.textContent="Sending...";
+      try{await sendUserPrivateMessage(value);input.value="";if(status)status.textContent="Private message sent.";}
+      catch(e){console.error("User private message failed:",e);if(status)status.textContent=getDMErrorMessage(e);}
+      finally{button.disabled=false;button.textContent="Send";}
     });
 }
 
@@ -1646,8 +1823,8 @@ function initializeNavigation() {
             if (view === "support") showSupportBoard();
             if (view === "upload") showAdminUpload();
             if (view === "search") {
-                showStore();
-                window.setTimeout(() => $("#searchInput")?.focus(), 250);
+                showPeopleSearch();
+                window.setTimeout(() => $("#universalSearchInput")?.focus(), 250);
             }
         });
     });
@@ -1917,6 +2094,7 @@ function initializeUploadSelects() {
 }
 
 function initializeWebsite() {
+    initializeUniversalSearch();
     initializeUploadSelects();
     initializeNavigation();
     initializeSupportBoard();

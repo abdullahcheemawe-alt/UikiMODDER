@@ -3784,3 +3784,37 @@ body { padding-bottom: 92px; }
 #bossCreatorPanel .boss-username-at{display:grid!important;place-items:center!important;flex:0 0 48px!important;height:46px!important;margin:0!important;color:#42eaf4!important;font-size:20px!important;font-weight:900!important}
 #bossCreatorPanel .boss-username-field input,#bossCreatorPanel .boss-username-field input:focus{display:block!important;flex:1 1 auto!important;width:1%!important;min-width:0!important;height:46px!important;margin:0!important;padding:0 14px!important;border:0!important;border-left:1px solid rgba(111,185,230,.18)!important;border-radius:0 12px 12px 0!important;outline:none!important;background:rgba(5,12,32,.72)!important;box-shadow:none!important;color:#f4f7ff!important;font:inherit!important;font-size:14px!important}
 #bossCreatorPanel .boss-username-field input::placeholder{color:#8193b7!important;opacity:1!important}
+
+
+/* Universal search, public player cards and private member chat */
+.universal-search-box{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:0 18px;border:1px solid rgba(0,225,245,.28);border-radius:18px;background:rgba(12,19,48,.9);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.universal-search-box:focus-within{border-color:#21ddeb;box-shadow:0 0 0 3px rgba(0,225,245,.1),0 0 24px rgba(0,225,245,.1)}
+.universal-search-box>span{font-size:28px;color:#23e5f0}
+.universal-search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f6ff;font:inherit;font-size:15px}
+.universal-search-actions{display:flex;justify-content:flex-end;margin:16px 0}
+.universal-search-actions button,.public-profile-card>button{border:0;border-radius:14px;padding:14px 20px;background:linear-gradient(110deg,#12d7e8,#8270ff);color:#07132d;font-weight:900;letter-spacing:.06em}
+.universal-search-results,.user-chats-list{display:grid;gap:10px;margin-top:18px}
+.universal-result-card{display:flex;align-items:center;gap:14px;width:100%;padding:13px;border:1px solid rgba(126,155,218,.18);border-radius:16px;background:rgba(13,22,52,.9);color:#f4f6ff;text-align:left}
+.universal-result-card>span:nth-child(2){display:grid;gap:5px;flex:1;min-width:0}
+.universal-result-card strong{font-size:15px}
+.universal-result-card small{color:#9caed0;font-size:12px}
+.universal-result-card>b{color:#43e7f1}
+.universal-result-art{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:13px;background:linear-gradient(140deg,rgba(0,220,245,.2),rgba(135,102,255,.25));color:#44eaf2;font-size:22px;overflow:hidden}
+.universal-result-art img{width:100%;height:100%;object-fit:cover}
+.universal-search-empty{padding:22px;border:1px dashed rgba(117,151,213,.25);border-radius:15px;color:#9baaca;text-align:center}
+.public-user-profile,.user-chats-inbox,.user-private-chat{margin-top:18px}
+.public-profile-card{display:grid;justify-items:center;gap:12px;padding:28px 20px;border:1px solid rgba(0,225,245,.25);border-radius:22px;background:linear-gradient(145deg,rgba(12,26,62,.98),rgba(24,20,65,.96));text-align:center}
+.public-profile-avatar{display:grid;place-items:center;width:76px;height:76px;border-radius:24px;background:linear-gradient(135deg,#18d8e8,#8c70ff);color:#07132d;font-size:30px;font-weight:900}
+.public-profile-card h3{margin:0;color:#fff;font-size:25px}
+.public-profile-card>p{margin:0;color:#aab8d5}
+.public-profile-coins{display:grid;gap:5px;width:100%;margin:8px 0;padding:18px;border:1px solid rgba(0,225,245,.2);border-radius:16px;background:rgba(5,12,34,.55)}
+.public-profile-coins small{color:#3de5ef;font-weight:800;letter-spacing:.12em}
+.public-profile-coins strong{color:#fff;font-size:30px}
+.public-profile-coins span{color:#9eacd0;font-size:12px}
+.user-private-chat{padding:14px;border:1px solid rgba(0,225,245,.18);border-radius:20px;background:rgba(8,15,40,.75)}
+.user-private-chat .dm-chat-header{display:flex;align-items:center;gap:10px}
+.user-private-chat .dm-chat-header>div:last-child{display:grid;gap:4px}
+.user-private-chat .dm-chat-header span{color:#9cadd0;font-size:12px}
+.user-private-chat .dm-messages{min-height:260px;max-height:55vh;overflow-y:auto;margin:12px 0}
+.user-private-chat .dm-back-btn{flex:0 0 auto}
+@media(max-width:520px){.universal-search-box{min-height:58px}.public-profile-card{padding:22px 14px}.universal-result-card{padding:11px}}
