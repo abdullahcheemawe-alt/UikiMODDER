@@ -283,7 +283,10 @@
         <section id="bossCreatorPanel" class="boss-creator-panel hidden">
             <div class="boss-creator-heading"><span class="section-label">BOSS CONTROL</span><h3>Content Creator Access</h3><p>Only the Boss can assign or remove upload-only access.</p></div>
             <label for="creatorUid">Account Username</label>
-            <input id="creatorUid" type="text" maxlength="20" autocomplete="off" placeholder="Enter the user's username">
+            <div class="boss-username-field">
+                <span class="boss-username-at" aria-hidden="true">@</span>
+                <input id="creatorUid" type="text" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter username (e.g. UikiGamer)">
+            </div>
             <div class="boss-creator-actions">
                 <button id="creatorAssignBtn" type="button" class="gift-primary-btn">MAKE CONTENT CREATOR</button>
                 <button id="creatorRemoveBtn" type="button" class="gift-primary-btn">REMOVE ACCESS</button>
@@ -707,6 +710,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=47"></script>
+    <script type="module" src="./js/app.js?v=48"></script>
 </body>
 </html>

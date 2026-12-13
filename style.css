@@ -3729,3 +3729,51 @@ body { padding-bottom: 92px; }
 .boss-creator-actions{display:flex;gap:10px;flex-wrap:wrap}
 .boss-creator-actions button{flex:1;min-width:140px}
 @media(max-width:480px){.boss-creator-panel{padding:16px}.boss-creator-actions{flex-direction:column}}
+
+/* Premium Boss username field */
+.boss-username-field{
+    position:relative;
+    display:flex;
+    align-items:center;
+    width:100%;
+    margin:10px 0 18px;
+    padding:3px;
+    border:1px solid rgba(0,245,255,.3);
+    border-radius:15px;
+    background:linear-gradient(110deg,rgba(0,245,255,.12),rgba(168,85,247,.13));
+    box-shadow:0 0 0 1px rgba(99,123,255,.08),0 8px 24px rgba(0,0,0,.18);
+    transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+.boss-username-field:focus-within{
+    border-color:rgba(0,245,255,.85);
+    box-shadow:0 0 0 3px rgba(0,245,255,.12),0 0 22px rgba(0,245,255,.12);
+}
+.boss-username-at{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 42px;
+    height:44px;
+    color:#25e5f2;
+    font-size:20px;
+    font-weight:900;
+}
+.boss-username-field input,
+.boss-creator-panel .boss-username-field input{
+    flex:1;
+    width:100%;
+    min-width:0;
+    height:44px;
+    margin:0;
+    padding:0 13px 0 2px;
+    border:0;
+    outline:0;
+    border-radius:11px;
+    background:rgba(5,12,32,.88);
+    color:#f4f7ff;
+    font:inherit;
+    font-size:15px;
+    box-shadow:none;
+}
+.boss-username-field input::placeholder{color:#8292b5;opacity:1}
+
