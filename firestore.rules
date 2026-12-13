@@ -204,6 +204,11 @@ service cloud.firestore {
         && request.resource.data.participantUids is list
         && request.resource.data.participantUids.size() == 2
         && request.resource.data.participantUids.hasAny([request.auth.uid])
+        && (
+          conversationId == request.resource.data.participantUids[0] + "__" + request.resource.data.participantUids[1]
+          || conversationId == request.resource.data.participantUids[1] + "__" + request.resource.data.participantUids[0]
+        )
+        && request.resource.data.participantUids[0] != request.resource.data.participantUids[1]
         && request.resource.data.participantNames is map
         && request.resource.data.lastMessage is string
         && request.resource.data.lastMessage.size() <= 140
