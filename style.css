@@ -3705,3 +3705,19 @@ body { padding-bottom: 92px; }
 .gift-admin-toggle:active{transform:scale(.98)}
 #giftAdminPanel{margin:12px auto 20px}
 @media(max-width:420px){.coins-heading-row{align-items:flex-start}.coins-heading-row h2{font-size:34px}.gift-admin-toggle{padding:9px 10px;font-size:8px}}
+
+/* Mobile performance: reduce decorative motion and prevent layout jitter */
+@media(max-width:700px){
+  html{scroll-behavior:auto}
+  .background-effects .glow,.uiki-ambient-glow{animation:none!important;transform:none!important}
+  .background-effects .glow{filter:blur(38px);opacity:.12}
+  .coins-view-heading,.gift-admin-card,.coin-wallet-card,.coin-history-card,.gift-redeem-card{animation:none!important;transition:none!important}
+  .game-card,.app-card,.collection-card,.featured-card{animation:none!important}
+  .bottom-nav,.coin-top-button,.gift-admin-toggle{transition:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+.coins-view-heading{margin-bottom:18px}
+.coins-heading-row{align-items:center}
+#giftAdminPanel{position:relative;z-index:1}

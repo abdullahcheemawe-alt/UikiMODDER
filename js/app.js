@@ -59,7 +59,22 @@ let dmActiveConversationId = null;
 let dmConversations = [];
 let dmPublicMessagesUnsubscribe = null;
 let activeSupportMode = "private";
-let currentCoinBalance=0, walletTransactions=[], walletBusy=false;
+let currentCoinBalance=0, walletTransactions=[], walletBusy=false, walletHasLoaded=false;
+const walletCacheKey=(uid)=>"uiki_coin_wallet_"+uid;
+function restoreCoinWalletCache(user){
+    walletHasLoaded=false;
+    if(!user){currentCoinBalance=0;walletTransactions=[];renderCoinBalance();return;}
+    try{
+        const cached=localStorage.getItem(walletCacheKey(user.uid));
+        if(cached){
+            const data=JSON.parse(cached);
+            currentCoinBalance=Math.max(0,Number(data.balance)||0);
+            walletTransactions=Array.isArray(data.transactions)?data.transactions:[];
+            walletHasLoaded=true;
+        }else{currentCoinBalance=0;walletTransactions=[];}
+    }catch{currentCoinBalance=0;walletTransactions=[];}
+    renderCoinBalance();
+}
 
 window.firebaseApp = app;
 window.firebaseAuth = auth;
@@ -71,8 +86,25 @@ const $ = (selector) => document.querySelector(selector);
 
 
 async function coinApi(action,payload={}){const user=auth.currentUser;if(!user)throw new Error("Please sign in to use Coins.");const token=await user.getIdToken();const {data,error}=await supabase.functions.invoke("create-game-upload",{body:{action,...payload},headers:{Authorization:"Bearer "+token}});if(error){let msg=error.message||"Coin service failed.";try{const r=error.context;if(r?.clone){const j=await r.clone().json();msg=j?.error||j?.message||msg;}}catch{}throw new Error(msg);}if(!data?.ok)throw new Error(data?.error||"Coin service failed.");return data;}
-function renderCoinBalance(){["#coinBalance","#coinBalanceSmall","#coinBalanceTop"].forEach(s=>{const e=$(s);if(e)e.textContent=String(currentCoinBalance);});const el=$("#coinHistory");if(!el)return;el.innerHTML=walletTransactions.length?walletTransactions.map(x=>{const plus=Number(x.amount)>0;return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount)+'</b></div>';}).join(""):'<div class="coin-history-empty">Your coin activity will appear here.</div>';}
-async function refreshCoinWallet(){if(!auth.currentUser||walletBusy)return;walletBusy=true;try{const r=await coinApi("wallet");currentCoinBalance=Number(r.balance)||0;walletTransactions=Array.isArray(r.transactions)?r.transactions:[];renderCoinBalance();}catch(e){console.error("Wallet load:",e);const el=$("#coinHistory");if(el)el.textContent=e.message;}finally{walletBusy=false;}}
+function renderCoinBalance(){const display=walletHasLoaded?currentCoinBalance.toLocaleString():"—";["#coinBalance","#coinBalanceSmall","#coinBalanceTop","#profileCoinBalance"].forEach(s=>{const e=$(s);if(e)e.textContent=display;});const el=$("#coinHistory");if(!el)return;el.innerHTML=walletTransactions.length?walletTransactions.map(x=>{const plus=Number(x.amount)>0;return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount).toLocaleString()+'</b></div>';}).join(""):'<div class="coin-history-empty">'+(walletHasLoaded?'Your coin activity will appear here.':'Your wallet is ready.')+'</div>';}
+async function refreshCoinWallet(){
+    const user=auth.currentUser;
+    if(!user||walletBusy)return;
+    walletBusy=true;
+    try{
+        const r=await coinApi("wallet");
+        if(auth.currentUser?.uid!==user.uid)return;
+        currentCoinBalance=Math.max(0,Number(r.balance)||0);
+        walletTransactions=Array.isArray(r.transactions)?r.transactions:[];
+        walletHasLoaded=true;
+        try{localStorage.setItem(walletCacheKey(user.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
+        renderCoinBalance();
+    }catch(e){
+        console.error("Wallet refresh:",e);
+        const el=$("#coinHistory");
+        if(el&&!walletHasLoaded)el.textContent="Wallet will retry when opened.";
+    }finally{walletBusy=false;}
+}
 async function redeemGiftCode(){
     const input=$("#giftRedeemCode"), button=$("#giftRedeemBtn"), status=$("#giftRedeemStatus");
     const code=String(input?.value||"").trim();
@@ -83,6 +115,8 @@ async function redeemGiftCode(){
         const result=await coinApi("gift_redeem",{code});
         currentCoinBalance=Number(result.balance)||0;
         walletTransactions=Array.isArray(result.transactions)?result.transactions:walletTransactions;
+        walletHasLoaded=true;
+        try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
         renderCoinBalance();
         if(input)input.value="";
         if(status){status.textContent=(result.coinsAdded||0).toLocaleString()+" coins added successfully!";status.classList.add("is-success");}
@@ -118,7 +152,7 @@ async function createGiftCode(){
     }finally{if(button){button.disabled=false;button.textContent="CREATE SUPER GIFT";}}
 }
 function showCoins(){if(!auth.currentUser)return openAuthModal("signin");hideMainViews();$("#coinsSection")?.classList.remove("hidden");$("#bottomNav")?.classList.remove("hidden");setActiveBottomTab("coins");refreshCoinWallet();window.scrollTo({top:0,behavior:"smooth"});}
-async function handleItemDownload(event){event.preventDefault();const id=$("#detailDownloadBtn")?.dataset.itemId,item=allGames.find(x=>String(x.id)===String(id));if(!item)return;const button=$("#detailDownloadBtn"),note=$("#detailDownloadNote"),cost=Math.max(0,Math.floor(Number(item.coinCost)||0)),original=button.innerHTML;button.disabled=true;button.innerHTML='<span>⌛</span> VERIFYING...';try{if(item.storagePath){const r=await coinApi(cost>0?"purchase":"download",{itemId:item.id});if(Number.isFinite(Number(r.balance)))currentCoinBalance=Number(r.balance);renderCoinBalance();note.style.color="";note.textContent=cost>0?(r.alreadyOwned?"Already purchased. Coins were not deducted again.":cost+" coins used. New balance: "+currentCoinBalance+"."):"Free download verified.";const url=getSafeExternalUrl(r.url);if(!url)throw new Error("Secure download link invalid.");window.location.assign(url);}else{if(cost>0)throw new Error("Paid package needs to be re-uploaded by the admin.");const url=getSafeExternalUrl(item.downloadUrl||item.packageStorageUrl||item.fileUrl||item.url||"");if(!url)throw new Error("Download is not available yet.");window.location.assign(url);}}catch(e){note.textContent=e.message||"Download could not be verified.";note.style.color="#ff8a9d";}finally{button.disabled=false;button.innerHTML=original;}}
+async function handleItemDownload(event){event.preventDefault();const id=$("#detailDownloadBtn")?.dataset.itemId,item=allGames.find(x=>String(x.id)===String(id));if(!item)return;const button=$("#detailDownloadBtn"),note=$("#detailDownloadNote"),cost=Math.max(0,Math.floor(Number(item.coinCost)||0)),original=button.innerHTML;button.disabled=true;button.innerHTML='<span>⌛</span> VERIFYING...';try{if(item.storagePath){const r=await coinApi(cost>0?"purchase":"download",{itemId:item.id});if(Number.isFinite(Number(r.balance))){currentCoinBalance=Number(r.balance);walletHasLoaded=true;try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}}renderCoinBalance();note.style.color="";note.textContent=cost>0?(r.alreadyOwned?"Already purchased. Coins were not deducted again.":cost+" coins used. New balance: "+currentCoinBalance+"."):"Free download verified.";const url=getSafeExternalUrl(r.url);if(!url)throw new Error("Secure download link invalid.");window.location.assign(url);}else{if(cost>0)throw new Error("Paid package needs to be re-uploaded by the admin.");const url=getSafeExternalUrl(item.downloadUrl||item.packageStorageUrl||item.fileUrl||item.url||"");if(!url)throw new Error("Download is not available yet.");window.location.assign(url);}}catch(e){note.textContent=e.message||"Download could not be verified.";note.style.color="#ff8a9d";}finally{button.disabled=false;button.innerHTML=original;}}
 
 function setStatus(element, message, isError = false) {
     if (!element) return;
@@ -1611,11 +1645,14 @@ function initializeAuthentication() {
         $("#accountWelcome")?.classList.toggle("hidden", !loggedIn);
 
         currentUserIsAdmin = await checkCurrentUserAdmin(user);
-        if(user) await refreshCoinWallet(); else {currentCoinBalance=0;walletTransactions=[];renderCoinBalance();}
-        const isSuperAdmin = (user?.email || "").toLowerCase() === "abdullahcheemakv@gmail.com";
+        restoreCoinWalletCache(user);
+        if(user) void refreshCoinWallet();
+        const isAdminAccount = isSuperAdmin(user);
+        $("#giftAdminToggle")?.classList.toggle("hidden", !isAdminAccount);
+        $("#giftAdminPanel")?.classList.add("hidden");
         const bottomNav = $("#bottomNav");
-        $("#adminUploadNav")?.classList.toggle("hidden", !isSuperAdmin);
-        bottomNav?.classList.toggle("admin-mode", isSuperAdmin);
+        $("#adminUploadNav")?.classList.toggle("hidden", !isAdminAccount);
+        bottomNav?.classList.toggle("admin-mode", isAdminAccount);
 
         if (user) {
             console.log("Signed in:", user.email);
