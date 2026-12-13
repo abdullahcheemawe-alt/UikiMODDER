@@ -1058,6 +1058,16 @@ function userConversationId(a,b){return [String(a),String(b)].sort().join("__");
 async function openUserPrivateChat(peer) {
     const me=auth.currentUser;
     if(!me||!peer?.uid||peer.uid===me.uid)return;
+    // Always prefer the real display name saved in the user's Firestore profile.
+    try {
+        const profileSnap=await getDoc(doc(db,"users",peer.uid));
+        if(profileSnap.exists()){
+            const profile=profileSnap.data();
+            peer={...peer,username:String(profile.username||peer.username||"player"),displayName:safeUserDisplay(profile,peer.displayName||peer.username||"Gamer")};
+        }
+    } catch(error) {
+        console.warn("Could not refresh chat participant profile:",error);
+    }
     activeUserChatPeer=peer;
     showSupportBoardWithInbox();
     $("#userChatsInbox")?.classList.add("hidden");
@@ -1098,10 +1108,24 @@ function loadUserChatsInbox() {
         const av=a.data().lastMessageAt?.toMillis?.()||0,bv=b.data().lastMessageAt?.toMillis?.()||0;return bv-av;
       });
       const count=$("#userChatsCount");if(count)count.textContent=String(docs.length);
-      box.innerHTML=docs.length?docs.map(d=>{
-        const data=d.data(),peerUid=(data.participantUids||[]).find(x=>x!==user.uid),peerName=data.participantNames?.[peerUid]||"UIKIMODDER Player";
+      if(!docs.length){
+        box.innerHTML='<div class="universal-search-empty">No private chats yet. Search for a player to start one.</div>';
+        return;
+      }
+      Promise.all(docs.map(async d=>{
+        const data=d.data(),peerUid=(data.participantUids||[]).find(x=>x!==user.uid);
+        let peerName=data.participantNames?.[peerUid]||"Gamer";
+        if(peerUid){
+          try{
+            const profileSnap=await getDoc(doc(db,"users",peerUid));
+            if(profileSnap.exists())peerName=safeUserDisplay(profileSnap.data(),peerName);
+          }catch(error){console.warn("Inbox profile name lookup failed:",error);}
+        }
         return '<button type="button" class="universal-result-card" data-open-user-chat="'+escapeHTML(d.id)+'" data-peer-uid="'+escapeHTML(peerUid||"")+'" data-peer-name="'+escapeHTML(peerName)+'"><span class="universal-result-art">✉</span><span><strong>'+escapeHTML(peerName)+'</strong><small>'+escapeHTML(data.lastMessage||"Private conversation")+'</small></span><b>›</b></button>';
-      }).join(""):'<div class="universal-search-empty">No private chats yet. Search for a player to start one.</div>';
+      })).then(cards=>{
+        if(auth.currentUser?.uid!==user.uid||!$("#userChatsList"))return;
+        box.innerHTML=cards.join("");
+      });
     },error=>{
       console.error("User chat inbox failed:",{code:error?.code||"unknown",message:error?.message||String(error),error});
       const box=$("#userChatsList");
