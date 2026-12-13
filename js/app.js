@@ -790,7 +790,28 @@ function initializeSupportBoard() {
     $("#dmPublicSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
     $("#dmPrivateModeBtn")?.addEventListener("click", () => setSupportMode("private"));
     $("#dmPublicModeBtn")?.addEventListener("click", () => setSupportMode("public"));
-    $("#dmInboxModeBtn")?.addEventListener("click", () => setSupportMode("inbox"));
+    $("#dmInboxModeBtn")?.addEventListener("click", (event) => {
+        event.preventDefault();
+        $("#supportSection")?.classList.remove("hidden");
+        $("#dmPrivateModePanel")?.classList.add("hidden");
+        $("#dmPublicModePanel")?.classList.add("hidden");
+        $("#dmInboxModePanel")?.classList.remove("hidden");
+        $("#dmPrivateModeBtn")?.classList.remove("is-active");
+        $("#dmPublicModeBtn")?.classList.remove("is-active");
+        $("#dmInboxModeBtn")?.classList.add("is-active");
+        $("#dmPrivateModeBtn")?.setAttribute("aria-pressed", "false");
+        $("#dmPublicModeBtn")?.setAttribute("aria-pressed", "false");
+        $("#dmInboxModeBtn")?.setAttribute("aria-pressed", "true");
+        activeSupportMode = "inbox";
+        const user = auth.currentUser;
+        $("#userInboxSignIn")?.classList.toggle("hidden", Boolean(user));
+        $("#userChatsInbox")?.classList.toggle("hidden", !user);
+        $("#userPrivateChat")?.classList.add("hidden");
+        $("#dmTopSubtitle")?.replaceChildren(document.createTextNode("Your private player conversations"));
+        $("#dmSecureLabel")?.replaceChildren(document.createTextNode("INBOX"));
+        if (user) loadUserChatsInbox();
+        else stopUserChatListeners();
+    });
     $("#userInboxSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
 
     $("#dmPublicMessageForm")?.addEventListener("submit", async (event) => {
