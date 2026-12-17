@@ -3,8 +3,6 @@
    Version 1.0
 ========================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap');
-
 :root {
     --bg: #070817;
     --bg2: #0d1028;
@@ -3850,3 +3848,65 @@ body { padding-bottom: 92px; }
 .uiki-dialog-input:focus{border-color:#00eaff;box-shadow:0 0 0 3px rgba(0,234,255,.1)}.uiki-dialog-actions{display:flex;justify-content:center;gap:10px}
 .uiki-dialog-btn{min-width:105px;padding:12px 19px;border:0;border-radius:13px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .uiki-dialog-primary{color:#071329;background:linear-gradient(100deg,#00eaff,#657cff 55%,#d84bff)}.uiki-dialog-secondary{color:#c9d5ec;background:rgba(125,145,190,.12);border:1px solid rgba(170,190,235,.18)}
+
+
+/* Mobile performance and accessibility tuning */
+@media (max-width: 650px) {
+    .background-effects,
+    .glow {
+        display: none !important;
+        animation: none !important;
+        filter: none !important;
+    }
+
+    .navbar {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: #080b1c;
+    }
+
+    .floating-card {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: #171d3d;
+    }
+
+    .hero-content,
+    .hero-visual,
+    .game-card,
+    .gradient-text {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    .game-card {
+        transition: none;
+    }
+
+    .game-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
+    .games-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
+        gap: 12px;
+    }
+
+    .store-section,
+    .admin-section,
+    .secondary-view {
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
