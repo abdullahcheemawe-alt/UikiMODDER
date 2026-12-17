@@ -181,6 +181,7 @@ service cloud.firestore {
     }
 
     // User-to-user private conversations
+    // Inbox reads require a signed-in user's UID to be present in participantUids.
     match /userConversations/{conversationId} {
       function isParticipant(data) {
         return signedIn()
