@@ -118,7 +118,7 @@ function renderCoinBalance(){
         const plus=Number(x.amount)>0;
         return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount).toLocaleString()+'</b></div>';
     }).join("");
-    const toggle=sortedTransactions.length>COIN_HISTORY_RECENT_LIMIT
+    const toggle=sortedTransactions.length>0
         ? '<button class="coin-history-toggle" type="button" aria-expanded="'+(coinHistoryExpanded?'true':'false')+'">'+(coinHistoryExpanded?'LESS':'MORE')+'</button>'
         : '';
     el.innerHTML=sortedTransactions.length?rows+toggle:'<div class="coin-history-empty">'+(walletHasLoaded?'Your coin activity will appear here.':'Your wallet is ready.')+'</div>';
