@@ -3852,17 +3852,22 @@ body { padding-bottom: 92px; }
 
 /* Mobile performance and accessibility tuning */
 @media (max-width: 650px) {
+    /* Keep the original purple/cyan/pink background glow; stop movement only. */
     .background-effects,
     .glow {
-        display: none !important;
+        display: block !important;
         animation: none !important;
-        filter: none !important;
+    }
+
+    .glow {
+        filter: blur(105px);
+        opacity: 0.16;
     }
 
     .navbar {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-        background: #080b1c;
+        background: rgba(7, 8, 23, 0.82);
     }
 
     .floating-card {
