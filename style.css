@@ -3884,3 +3884,43 @@ body { padding-bottom: 92px; }
 }
 .coin-history-toggle:active{transform:scale(.985)}
 .coin-history-toggle:hover{border-color:rgba(0,225,245,.5);background:rgba(0,210,235,.13)}
+
+
+/* Mobile QA fixes: prevent card overflow and keep the store intro clear of the sticky header. */
+.store-section {
+    scroll-margin-top: 124px;
+}
+.game-list-card,
+.game-card-main {
+    box-sizing: border-box;
+}
+.game-list-card .game-info,
+.game-card-main .game-info {
+    min-width: 0;
+}
+.game-list-card .game-card-heading strong {
+    overflow-wrap: anywhere;
+}
+.game-list-card .game-bottom {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+.game-list-card .game-bottom-right {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    min-width: 0;
+}
+@media (max-width: 520px) {
+    .store-section {
+        scroll-margin-top: 112px;
+    }
+    .game-list-card .game-bottom {
+        row-gap: 7px;
+    }
+    .game-list-card .game-bottom-right {
+        gap: 6px;
+    }
+    .game-list-card .details-hint {
+        white-space: nowrap;
+    }
+}
