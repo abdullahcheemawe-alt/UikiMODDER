@@ -3872,3 +3872,15 @@ body { padding-bottom: 92px; }
         transition-duration: .01ms !important;
     }
 }
+
+
+/* Coin activity More / Less control */
+.coin-history-toggle {
+    display:block;width:100%;margin-top:10px;padding:11px 14px;
+    border:1px solid rgba(0,225,245,.22);border-radius:12px;
+    color:#65e8f0;background:rgba(0,210,235,.07);font:inherit;
+    font-size:11px;font-weight:850;letter-spacing:.12em;cursor:pointer;
+    transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.coin-history-toggle:active{transform:scale(.985)}
+.coin-history-toggle:hover{border-color:rgba(0,225,245,.5);background:rgba(0,210,235,.13)}
