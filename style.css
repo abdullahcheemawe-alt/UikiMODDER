@@ -3876,7 +3876,8 @@ body { padding-bottom: 92px; }
 
 /* Coin activity More / Less control */
 .coin-history-toggle {
-    display:block;width:100%;margin-top:10px;padding:11px 14px;
+    display:block!important;visibility:visible!important;opacity:1!important;
+    position:relative;z-index:2;width:100%;min-height:42px;margin-top:10px;padding:11px 14px;
     border:1px solid rgba(0,225,245,.22);border-radius:12px;
     color:#65e8f0;background:rgba(0,210,235,.07);font:inherit;
     font-size:11px;font-weight:850;letter-spacing:.12em;cursor:pointer;
