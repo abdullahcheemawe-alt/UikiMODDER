@@ -69,6 +69,8 @@ let activeUserConversationId = null;
 let activeUserChatPeer = null;
 let universalSearchTimer = null;
 let currentCoinBalance=0, walletTransactions=[], walletBusy=false, walletHasLoaded=false;
+let coinHistoryExpanded = false;
+const COIN_HISTORY_RECENT_LIMIT = 3;
 const walletCacheKey=(uid)=>"uiki_coin_wallet_"+uid;
 function restoreCoinWalletCache(user){
     walletHasLoaded=false;
@@ -102,7 +104,30 @@ function uiPrompt(m,value="",title="Enter details"){return uikiDialog({type:"pro
 
 
 async function coinApi(action,payload={}){const user=auth.currentUser;if(!user)throw new Error("Please sign in to use Coins.");const token=await user.getIdToken();const {data,error}=await supabase.functions.invoke("create-game-upload",{body:{action,...payload},headers:{Authorization:"Bearer "+token}});if(error){let msg=error.message||"Coin service failed.";try{const r=error.context;if(r?.clone){const j=await r.clone().json();msg=j?.error||j?.message||msg;}}catch{}throw new Error(msg);}if(!data?.ok)throw new Error(data?.error||"Coin service failed.");return data;}
-function renderCoinBalance(){const display=walletHasLoaded?currentCoinBalance.toLocaleString():"—";["#coinBalance","#coinBalanceSmall","#coinBalanceTop","#profileCoinBalance"].forEach(s=>{const e=$(s);if(e)e.textContent=display;});const el=$("#coinHistory");if(!el)return;el.innerHTML=walletTransactions.length?walletTransactions.map(x=>{const plus=Number(x.amount)>0;return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount).toLocaleString()+'</b></div>';}).join(""):'<div class="coin-history-empty">'+(walletHasLoaded?'Your coin activity will appear here.':'Your wallet is ready.')+'</div>';}
+function renderCoinBalance(){
+    const display=walletHasLoaded?currentCoinBalance.toLocaleString():"—";
+    ["#coinBalance","#coinBalanceSmall","#coinBalanceTop","#profileCoinBalance"].forEach(s=>{
+        const e=$(s);if(e)e.textContent=display;
+    });
+    const el=$("#coinHistory");
+    if(!el)return;
+
+    const sortedTransactions=[...walletTransactions].sort((a,b)=>(Date.parse(b.created_at||"")||0)-(Date.parse(a.created_at||"")||0));
+    const visibleTransactions=coinHistoryExpanded?sortedTransactions:sortedTransactions.slice(0,COIN_HISTORY_RECENT_LIMIT);
+    const rows=visibleTransactions.map(x=>{
+        const plus=Number(x.amount)>0;
+        return '<div class="coin-history-row"><span class="coin-history-symbol">'+(plus?'+':'−')+'</span><span class="coin-history-copy"><strong>'+escapeHTML(x.description||"Coin activity")+'</strong><small>'+escapeHTML(x.created_at?new Date(x.created_at).toLocaleDateString():"")+'</small></span><b class="'+(plus?'is-positive':'is-negative')+'">'+(plus?'+':'')+Number(x.amount).toLocaleString()+'</b></div>';
+    }).join("");
+    const toggle=sortedTransactions.length>COIN_HISTORY_RECENT_LIMIT
+        ? '<button class="coin-history-toggle" type="button" aria-expanded="'+(coinHistoryExpanded?'true':'false')+'">'+(coinHistoryExpanded?'LESS':'MORE')+'</button>'
+        : '';
+    el.innerHTML=sortedTransactions.length?rows+toggle:'<div class="coin-history-empty">'+(walletHasLoaded?'Your coin activity will appear here.':'Your wallet is ready.')+'</div>';
+    const toggleButton=el.querySelector(".coin-history-toggle");
+    if(toggleButton)toggleButton.addEventListener("click",()=>{
+        coinHistoryExpanded=!coinHistoryExpanded;
+        renderCoinBalance();
+    });
+}
 async function refreshCoinWallet(){
     const user=auth.currentUser;
     if(!user||walletBusy)return;
