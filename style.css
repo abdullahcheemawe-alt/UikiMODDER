@@ -3924,3 +3924,40 @@ body { padding-bottom: 92px; }
         white-space: nowrap;
     }
 }
+
+
+/* Auth restore: do not flash the signed-out landing screen before Firebase checks the saved session. */
+html[data-auth="checking"] .navbar,
+html[data-auth="checking"] .hero-section,
+html[data-auth="checking"] #storeSection,
+html[data-auth="checking"] #appsSection,
+html[data-auth="checking"] #profileSection,
+html[data-auth="checking"] #adminSection,
+html[data-auth="checking"] #bottomNav {
+    visibility: hidden !important;
+}
+
+/* Mobile game card: allow the content button to shrink beside the icon and admin menu. */
+@media (max-width: 650px) {
+    .games-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .game-list-card,
+    .game-card-main {
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    .game-card-main {
+        flex: 1 1 0;
+        width: auto;
+    }
+    .game-card-main .game-info,
+    .game-list-card .game-info {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+    .game-card-heading strong {
+        overflow-wrap: normal;
+        word-break: normal;
+    }
+}
