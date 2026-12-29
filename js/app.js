@@ -523,7 +523,7 @@ function initializeAI() {
             if(!response.ok)throw new Error(data?.error?.message||"API request failed ("+response.status+").");
             const answer=data?.choices?.[0]?.message?.content;
             if(typeof answer!=="string"||!answer.trim())throw new Error("The provider returned an empty response.");
-            const billableCharacters=(answer.match(/[\\p{L}\\p{N}]/gu)||[]).length;
+            const billableCharacters=Array.from(answer).length;
             if(billableCharacters>0){
                 const charge=await coinApi("ai_charge",{characterCount:billableCharacters});
                 if(Number.isFinite(Number(charge.balance))){
