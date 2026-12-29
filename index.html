@@ -577,28 +577,16 @@
     <!-- PROFILE VIEW -->
     <section id="aiSection" class="secondary-view ai-section hidden">
         <section class="ai-config-card hidden" id="aiConfigCard">
-            <div class="ai-config-heading"><div><span class="ai-kicker">BOSS SETTINGS</span><h3>AI Connection</h3><p id="aiConfigHint">Configure the provider and API key.</p></div><button id="aiSettingsToggle" type="button" class="ai-settings-toggle">BACK TO CHAT</button></div>
-            <div id="aiSettingsPanel" class="hidden">
-                <label for="aiProvider">Provider</label>
-                <select id="aiProvider"><option value="openrouter">OpenRouter</option><option value="custom">Custom provider</option></select>
-                <div id="aiOpenRouterFields">
-                    <label for="aiModelSelect">OpenRouter model</label>
-                    <select id="aiModelSelect"><option value="">Load models or enter a model ID below</option></select>
-                    <button id="aiLoadModels" class="ai-secondary-btn" type="button">LOAD OPENROUTER MODELS</button>
-                </div>
-                <div id="aiCustomFields" class="hidden">
-                    <label for="aiBaseUrl">Custom API base URL</label>
-                    <input id="aiBaseUrl" type="url" placeholder="https://your-provider.com/v1">
-                    <label for="aiCustomModel">Model ID</label>
-                    <input id="aiCustomModel" type="text" placeholder="provider/model-name">
-                </div>
-                <label for="aiModelManual">Model ID (optional override)</label>
-                <input id="aiModelManual" type="text" placeholder="Select a model above or enter model ID">
-                <label for="aiApiKey">API key</label>
-                <input id="aiApiKey" type="password" autocomplete="off" placeholder="Paste your API key">
-                <small class="ai-security-note">The key is saved only in this browser on this device. It is not uploaded to Firebase. Do not use a shared or public device.</small>
-                <button id="aiSaveSettings" class="ai-primary-btn" type="button">SAVE AI SETTINGS</button>
+            <div class="ai-config-heading"><div><span class="ai-kicker">BOSS SETTINGS</span><h3>AI Connection</h3><p id="aiConfigHint">Choose the shared model for all accounts.</p></div><button id="aiSettingsToggle" type="button" class="ai-settings-toggle">BACK TO CHAT</button></div>
+            <div id="aiSettingsPanel">
+                <label for="aiModelSelect">OpenRouter model</label>
+                <select id="aiModelSelect"><option value="">Load models or enter a model ID below</option></select>
+                <button id="aiLoadModels" class="ai-secondary-btn" type="button">LOAD OPENROUTER MODELS</button>
+                <label for="aiModelManual">Model ID</label>
+                <input id="aiModelManual" type="text" placeholder="provider/model-name">
+                <button id="aiSaveSettings" class="ai-primary-btn" type="button">SAVE SHARED MODEL</button>
                 <p id="aiSettingsStatus" class="ai-status" aria-live="polite"></p>
+                <small class="ai-security-note">The Boss API key is stored securely in Supabase Edge Function Secrets. It is never sent to user browsers.</small>
             </div>
         </section>
         <section class="ai-chat-card" id="aiChatCard">
