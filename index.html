@@ -18,7 +18,7 @@
 
     <!-- CSS -->
     <link rel="icon" type="image/webp" href="./assets/uikimodder-logo.webp?v=1">
-    <link rel="stylesheet" href="style.css?v=50">
+    <link rel="stylesheet" href="style.css?v=51">
 </head>
 
 <body>
@@ -575,6 +575,45 @@
     </section>
 
     <!-- PROFILE VIEW -->
+    <section id="aiSection" class="secondary-view ai-section hidden">
+        <div class="view-heading ai-view-heading">
+            <span class="section-label">UIKIMODDER INTELLIGENCE</span>
+            <h2>NeXora <span class="gradient-text">AI.</span></h2>
+            <p>Chat with your configured AI model.</p>
+        </div>
+        <section class="ai-config-card" id="aiConfigCard">
+            <div class="ai-config-heading"><div><span class="ai-kicker">MODEL CONNECTION</span><h3>AI Settings</h3><p id="aiConfigHint">Configure an API provider and model.</p></div><button id="aiSettingsToggle" type="button" class="ai-settings-toggle">SETTINGS⌄</button></div>
+            <div id="aiSettingsPanel" class="hidden">
+                <label for="aiProvider">Provider</label>
+                <select id="aiProvider"><option value="openrouter">OpenRouter</option><option value="custom">Custom provider</option></select>
+                <div id="aiOpenRouterFields">
+                    <label for="aiModelSelect">OpenRouter model</label>
+                    <select id="aiModelSelect"><option value="">Load models or enter a model ID below</option></select>
+                    <button id="aiLoadModels" class="ai-secondary-btn" type="button">LOAD OPENROUTER MODELS</button>
+                </div>
+                <div id="aiCustomFields" class="hidden">
+                    <label for="aiBaseUrl">Custom API base URL</label>
+                    <input id="aiBaseUrl" type="url" placeholder="https://your-provider.com/v1">
+                    <label for="aiCustomModel">Model ID</label>
+                    <input id="aiCustomModel" type="text" placeholder="provider/model-name">
+                </div>
+                <label for="aiModelManual">Model ID (optional override)</label>
+                <input id="aiModelManual" type="text" placeholder="Select a model above or enter model ID">
+                <label for="aiApiKey">API key</label>
+                <input id="aiApiKey" type="password" autocomplete="off" placeholder="Paste your API key">
+                <small class="ai-security-note">The key is saved only in this browser on this device. It is not uploaded to Firebase. Do not use a shared or public device.</small>
+                <button id="aiSaveSettings" class="ai-primary-btn" type="button">SAVE AI SETTINGS</button>
+                <p id="aiSettingsStatus" class="ai-status" aria-live="polite"></p>
+            </div>
+        </section>
+        <section class="ai-chat-card">
+            <div class="ai-chat-top"><span class="ai-live-dot"></span><div><strong>AI Assistant</strong><small id="aiModelStatus">No model configured</small></div><button id="aiClearChat" type="button" class="ai-clear-btn">CLEAR</button></div>
+            <div id="aiMessages" class="ai-messages" aria-live="polite"><div class="ai-empty"><span>✦</span><strong>Start a conversation</strong><p>Configure an API key in Settings to begin.</p></div></div>
+            <form id="aiChatForm" class="ai-compose"><textarea id="aiPrompt" rows="2" maxlength="12000" placeholder="Message NeXora AI..." required></textarea><button id="aiSendBtn" type="submit" aria-label="Send message">➤</button></form>
+            <p class="ai-footnote">AI responses may be inaccurate. Do not share passwords or private information.</p>
+        </section>
+    </section>
+
     <section id="profileSection" class="secondary-view hidden">
         <div class="view-heading">
             <span class="section-label">PLAYER SPACE</span>
@@ -763,6 +802,7 @@
             <span class="bottom-nav-icon">⌕</span><span>Search</span>
         </button>
         <button class="bottom-nav-item" data-view="support" type="button"><span class="bottom-nav-icon">✉</span><span>Message</span></button>
+        <button class="bottom-nav-item" data-view="ai" type="button"><span class="bottom-nav-icon">✦</span><span>AI</span></button>
         <button class="bottom-nav-item" data-view="profile" type="button">
             <span class="bottom-nav-icon">♙</span><span>You</span>
         </button>
@@ -774,6 +814,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=50"></script>
+    <script type="module" src="./js/app.js?v=51"></script>
 </body>
 </html>
