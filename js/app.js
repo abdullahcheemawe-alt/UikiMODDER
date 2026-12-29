@@ -535,7 +535,7 @@ function initializeAI() {
                 }
             }
             pending.remove();aiConversation.push({role:"assistant",content:answer});appendAIMessage("assistant",answer);
-        }catch(error){pending.remove();aiConversation.pop();appendAIMessage("assistant","Request failed: "+(error.message||"Check your provider, model, key, and connection."));}
+        }catch(error){pending.remove();aiConversation.pop();const errorText=String(error?.message||"");appendAIMessage("assistant",/not enough coins|insufficient coins/i.test(errorText)?"Insufficient Coins!":"Request failed: "+(errorText||"Check your provider, model, key, and connection."));}
         finally{button.disabled=false;input.disabled=false;input.focus();renderAISettings();}
     });
     $("#aiClearChat")?.addEventListener("click",()=>{aiConversation=[];$("#aiMessages").innerHTML='<div class="ai-empty"><span>✦</span><strong>Start a conversation</strong></div>';});
