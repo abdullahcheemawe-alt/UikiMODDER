@@ -431,7 +431,6 @@ function renderAISettings() {
     if($("#aiApiKey"))$("#aiApiKey").value=settings.apiKey||"";
     $("#aiOpenRouterFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="openrouter");
     $("#aiCustomFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="custom");
-    $("#aiModelStatus").textContent=settings.model ? (settings.provider==="custom"?"Custom · ":"OpenRouter · ")+settings.model : "No model configured";
     $("#aiConfigHint").textContent=boss?"Boss account: configure the provider and API key for this browser.":"AI connection is configured on the Boss's browser only.";
     $("#aiPrompt").disabled=!settings.apiKey||!settings.model;
     $("#aiSendBtn").disabled=!settings.apiKey||!settings.model;
@@ -519,7 +518,7 @@ function initializeAI() {
         }catch(error){pending.remove();aiConversation.pop();appendAIMessage("assistant","Request failed: "+(error.message||"Check your provider, model, key, and connection."));}
         finally{button.disabled=false;input.disabled=false;input.focus();renderAISettings();}
     });
-    $("#aiClearChat")?.addEventListener("click",()=>{aiConversation=[];$("#aiMessages").innerHTML='<div class="ai-empty"><span>✦</span><strong>Start a conversation</strong><p>Configure an API key in Settings to begin.</p></div>';});
+    $("#aiClearChat")?.addEventListener("click",()=>{aiConversation=[];$("#aiMessages").innerHTML='<div class="ai-empty"><span>✦</span><strong>Start a conversation</strong></div>';});
 }
 
 
