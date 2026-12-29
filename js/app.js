@@ -413,10 +413,10 @@ function writeAIStatus(message, error=false) {
     el.textContent=message; el.classList.toggle("is-error",error);
 }
 function aiEndpoint(settings) {
-    const raw=settings.provider==="openrouter" ? "https://openrouter.ai/api/v1" : settings.baseUrl;
-    const base=String(raw||"").trim().replace(/\\/+$/,"");
-    if(!/^https:\\/\\//i.test(base)) throw new Error("Use a valid HTTPS API base URL.");
-    return base.endsWith("/chat/completions") ? base : base+"/chat/completions";
+    const raw = settings.provider === "openrouter" ? "https://openrouter.ai/api/v1" : settings.baseUrl;
+    const base = String(raw || "").trim().replace(/\/+$/, "");
+    if (!base.startsWith("https://")) throw new Error("Use a valid HTTPS API base URL.");
+    return base.endsWith("/chat/completions") ? base : base + "/chat/completions";
 }
 function renderAISettings() {
     const settings=readAISettings();
