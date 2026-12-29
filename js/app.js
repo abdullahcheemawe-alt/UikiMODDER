@@ -423,7 +423,8 @@ function renderAISettings() {
     const boss=isSuperAdmin();
     $("#aiConfigCard")?.classList.toggle("hidden", !boss);
     $("#aiSettingsToggle")?.classList.toggle("hidden",!boss);
-    $("#aiSettingsPanel")?.classList.add("hidden");
+    $("#aiSettingsGear")?.classList.toggle("hidden",!boss);
+    $("#aiSettingsPanel")?.classList.remove("hidden");
     if($("#aiProvider"))$("#aiProvider").value=settings.provider||"openrouter";
     if($("#aiBaseUrl"))$("#aiBaseUrl").value=settings.baseUrl||"";
     if($("#aiCustomModel"))$("#aiCustomModel").value=settings.model||"";
@@ -442,6 +443,8 @@ function showAI() {
     $("#bottomNav")?.classList.remove("hidden");
     setActiveBottomTab("ai");
     renderAISettings();
+    $("#aiConfigCard")?.classList.add("hidden");
+    $("#aiChatCard")?.classList.remove("hidden");
     window.scrollTo({top:0,behavior:"smooth"});
 }
 function appendAIMessage(role,content) {
@@ -473,9 +476,15 @@ async function loadOpenRouterModels() {
     finally{button.disabled=false;button.textContent="LOAD OPENROUTER MODELS";}
 }
 function initializeAI() {
-    $("#aiSettingsToggle")?.addEventListener("click",()=>{
+    $("#aiSettingsGear")?.addEventListener("click",()=>{
         if(!isSuperAdmin())return;
-        $("#aiSettingsPanel")?.classList.toggle("hidden");
+        $("#aiConfigCard")?.classList.remove("hidden");
+        $("#aiSettingsPanel")?.classList.remove("hidden");
+        $("#aiChatCard")?.classList.add("hidden");
+    });
+    $("#aiSettingsToggle")?.addEventListener("click",()=>{
+        $("#aiConfigCard")?.classList.add("hidden");
+        $("#aiChatCard")?.classList.remove("hidden");
     });
     $("#aiProvider")?.addEventListener("change",event=>{
         const custom=event.target.value==="custom";
