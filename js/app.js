@@ -452,7 +452,7 @@ function appendAIMessage(role,content) {
     box.querySelector(".ai-empty")?.remove();
     const item=document.createElement("div");
     item.className="ai-message "+(role==="user"?"ai-message-user":"ai-message-assistant");
-    const label=document.createElement("small");label.textContent=role==="user"?"YOU":"NEXORA AI";
+    const label=document.createElement("small");label.textContent=role==="user"?"YOU":"AI ASSISTANT";
     const body=document.createElement("p");body.textContent=content;
     item.append(label,body);box.appendChild(item);box.scrollTop=box.scrollHeight;
 }
