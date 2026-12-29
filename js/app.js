@@ -368,6 +368,7 @@ function hideMainViews() {
     $("#supportSection")?.classList.add("hidden");
     $("#coinsSection")?.classList.add("hidden");
     $("#peopleSearchSection")?.classList.add("hidden");
+    $("#aiSection")?.classList.add("hidden");
 }
 
 function showStore(scroll = true) {
@@ -401,6 +402,125 @@ function showApps() {
     renderApps();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
+const AI_SETTINGS_KEY = "uikimodder_ai_settings_v1";
+let aiConversation = [];
+function readAISettings() {
+    try { return JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) || "{}"); }
+    catch { return {}; }
+}
+function writeAIStatus(message, error=false) {
+    const el=$("#aiSettingsStatus"); if(!el)return;
+    el.textContent=message; el.classList.toggle("is-error",error);
+}
+function aiEndpoint(settings) {
+    const raw=settings.provider==="openrouter" ? "https://openrouter.ai/api/v1" : settings.baseUrl;
+    const base=String(raw||"").trim().replace(/\\/+$/,"");
+    if(!/^https:\\/\\//i.test(base)) throw new Error("Use a valid HTTPS API base URL.");
+    return base.endsWith("/chat/completions") ? base : base+"/chat/completions";
+}
+function renderAISettings() {
+    const settings=readAISettings();
+    const boss=isSuperAdmin();
+    $("#aiSettingsToggle")?.classList.toggle("hidden",!boss);
+    $("#aiSettingsPanel")?.classList.add("hidden");
+    if($("#aiProvider"))$("#aiProvider").value=settings.provider||"openrouter";
+    if($("#aiBaseUrl"))$("#aiBaseUrl").value=settings.baseUrl||"";
+    if($("#aiCustomModel"))$("#aiCustomModel").value=settings.model||"";
+    if($("#aiModelManual"))$("#aiModelManual").value=settings.model||"";
+    if($("#aiApiKey"))$("#aiApiKey").value=settings.apiKey||"";
+    $("#aiOpenRouterFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="openrouter");
+    $("#aiCustomFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="custom");
+    $("#aiModelStatus").textContent=settings.model ? (settings.provider==="custom"?"Custom · ":"OpenRouter · ")+settings.model : "No model configured";
+    $("#aiConfigHint").textContent=boss?"Boss account: configure the provider and API key for this browser.":"AI connection is configured on the Boss's browser only.";
+    $("#aiPrompt").disabled=!settings.apiKey||!settings.model;
+    $("#aiSendBtn").disabled=!settings.apiKey||!settings.model;
+}
+function showAI() {
+    if(!auth.currentUser)return openAuthModal("signin");
+    hideMainViews();
+    $("#aiSection")?.classList.remove("hidden");
+    $("#bottomNav")?.classList.remove("hidden");
+    setActiveBottomTab("ai");
+    renderAISettings();
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+function appendAIMessage(role,content) {
+    const box=$("#aiMessages"); if(!box)return;
+    box.querySelector(".ai-empty")?.remove();
+    const item=document.createElement("div");
+    item.className="ai-message "+(role==="user"?"ai-message-user":"ai-message-assistant");
+    const label=document.createElement("small");label.textContent=role==="user"?"YOU":"NEXORA AI";
+    const body=document.createElement("p");body.textContent=content;
+    item.append(label,body);box.appendChild(item);box.scrollTop=box.scrollHeight;
+}
+async function loadOpenRouterModels() {
+    const button=$("#aiLoadModels");const select=$("#aiModelSelect");
+    if(!button||!select)return;
+    button.disabled=true;button.textContent="LOADING...";
+    try{
+        const response=await fetch("https://openrouter.ai/api/v1/models");
+        if(!response.ok)throw new Error("Could not load OpenRouter models ("+response.status+").");
+        const payload=await response.json();
+        const models=Array.isArray(payload.data)?payload.data:[];
+        select.replaceChildren(new Option("Select an OpenRouter model",""));
+        models.sort((a,b)=>String(a.name||a.id).localeCompare(String(b.name||b.id))).forEach(model=>{
+            const option=new Option(String(model.name||model.id)+" · "+String(model.id),String(model.id));
+            select.add(option);
+        });
+        const saved=readAISettings().model;if(saved)select.value=saved;
+        writeAIStatus(models.length+" models loaded.");
+    }catch(error){writeAIStatus(error.message||"Model list unavailable.",true);}
+    finally{button.disabled=false;button.textContent="LOAD OPENROUTER MODELS";}
+}
+function initializeAI() {
+    $("#aiSettingsToggle")?.addEventListener("click",()=>{
+        if(!isSuperAdmin())return;
+        $("#aiSettingsPanel")?.classList.toggle("hidden");
+    });
+    $("#aiProvider")?.addEventListener("change",event=>{
+        const custom=event.target.value==="custom";
+        $("#aiOpenRouterFields")?.classList.toggle("hidden",custom);
+        $("#aiCustomFields")?.classList.toggle("hidden",!custom);
+    });
+    $("#aiModelSelect")?.addEventListener("change",event=>{if($("#aiModelManual"))$("#aiModelManual").value=event.target.value;});
+    $("#aiLoadModels")?.addEventListener("click",loadOpenRouterModels);
+    $("#aiSaveSettings")?.addEventListener("click",()=>{
+        if(!isSuperAdmin()){writeAIStatus("Only the Boss account can change AI settings.",true);return;}
+        const provider=$("#aiProvider").value;
+        const model=String($("#aiModelManual").value|| (provider==="openrouter"?$("#aiModelSelect").value:$("#aiCustomModel").value)).trim();
+        const apiKey=String($("#aiApiKey").value||"").trim();
+        const baseUrl=String($("#aiBaseUrl").value||"").trim();
+        if(!model||!apiKey){writeAIStatus("Enter an API key and model ID.",true);return;}
+        try{aiEndpoint({provider,baseUrl});}catch(error){writeAIStatus(error.message,true);return;}
+        localStorage.setItem(AI_SETTINGS_KEY,JSON.stringify({provider,model,apiKey,baseUrl}));
+        writeAIStatus("Settings saved in this browser.");
+        renderAISettings();
+    });
+    $("#aiChatForm")?.addEventListener("submit",async event=>{
+        event.preventDefault();
+        const settings=readAISettings();const prompt=String($("#aiPrompt").value||"").trim();
+        if(!prompt)return;
+        if(!settings.apiKey||!settings.model){appendAIMessage("assistant","Ask the Boss to configure an API key and model on this device.");return;}
+        const button=$("#aiSendBtn");const input=$("#aiPrompt");
+        appendAIMessage("user",prompt);input.value="";button.disabled=true;input.disabled=true;
+        aiConversation.push({role:"user",content:prompt});
+        const pending=document.createElement("div");pending.className="ai-message ai-message-assistant";pending.textContent="Thinking...";$("#aiMessages").appendChild(pending);
+        try{
+            const response=await fetch(aiEndpoint(settings),{
+                method:"POST",headers:{"Authorization":"Bearer "+settings.apiKey,"Content-Type":"application/json"},
+                body:JSON.stringify({model:settings.model,messages:aiConversation,temperature:0.7})
+            });
+            const data=await response.json().catch(()=>({}));
+            if(!response.ok)throw new Error(data?.error?.message||"API request failed ("+response.status+").");
+            const answer=data?.choices?.[0]?.message?.content;
+            if(typeof answer!=="string"||!answer.trim())throw new Error("The provider returned an empty response.");
+            pending.remove();aiConversation.push({role:"assistant",content:answer});appendAIMessage("assistant",answer);
+        }catch(error){pending.remove();aiConversation.pop();appendAIMessage("assistant","Request failed: "+(error.message||"Check your provider, model, key, and connection."));}
+        finally{button.disabled=false;input.disabled=false;input.focus();renderAISettings();}
+    });
+    $("#aiClearChat")?.addEventListener("click",()=>{aiConversation=[];$("#aiMessages").innerHTML='<div class="ai-empty"><span>✦</span><strong>Start a conversation</strong><p>Configure an API key in Settings to begin.</p></div>';});
+}
+
 
 function renderApps() {
     const container = $("#appsContainer");
@@ -1957,6 +2077,7 @@ function initializeNavigation() {
             const view = button.dataset.view;
             if (view === "games") showStore();
             if (view === "apps") showApps();
+            if (view === "ai") showAI();
             if (view === "profile") showProfile();
             if (view === "coins") showCoins();
             if (view === "support") showSupportBoard();
@@ -2090,6 +2211,7 @@ function initializeAuthentication() {
         restoreCoinWalletCache(user);
         if(user) void refreshCoinWallet();
         const isBossAccount = isSuperAdmin(user);
+        if (!user) { try { localStorage.removeItem(AI_SETTINGS_KEY); } catch {} }
         if (isBossAccount) {
             void ensureBossUsernameReservation(user).catch((error) => {
                 console.error("Boss username reservation:", error);
@@ -2251,6 +2373,7 @@ function initializeWebsite() {
     initializeUniversalSearch();
     initializeUploadSelects();
     initializeNavigation();
+    initializeAI();
     initializeSupportBoard();
     initializeAuthentication();
     initializeGameControls();
