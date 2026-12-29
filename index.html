@@ -576,13 +576,8 @@
 
     <!-- PROFILE VIEW -->
     <section id="aiSection" class="secondary-view ai-section hidden">
-        <div class="view-heading ai-view-heading">
-            <span class="section-label">UIKIMODDER INTELLIGENCE</span>
-            <h2>NeXora <span class="gradient-text">AI.</span></h2>
-            <p>Chat with your configured AI model.</p>
-        </div>
-        <section class="ai-config-card" id="aiConfigCard">
-            <div class="ai-config-heading"><div><span class="ai-kicker">MODEL CONNECTION</span><h3>AI Settings</h3><p id="aiConfigHint">Configure an API provider and model.</p></div><button id="aiSettingsToggle" type="button" class="ai-settings-toggle">SETTINGS⌄</button></div>
+        <section class="ai-config-card hidden" id="aiConfigCard">
+            <div class="ai-config-heading"><div><span class="ai-kicker">BOSS SETTINGS</span><h3>AI Connection</h3><p id="aiConfigHint">Configure the provider and API key.</p></div><button id="aiSettingsToggle" type="button" class="ai-settings-toggle">BACK TO CHAT</button></div>
             <div id="aiSettingsPanel" class="hidden">
                 <label for="aiProvider">Provider</label>
                 <select id="aiProvider"><option value="openrouter">OpenRouter</option><option value="custom">Custom provider</option></select>
@@ -607,7 +602,7 @@
             </div>
         </section>
         <section class="ai-chat-card">
-            <div class="ai-chat-top"><span class="ai-live-dot"></span><div><strong>AI Assistant</strong></div><button id="aiClearChat" type="button" class="ai-clear-btn">CLEAR</button></div>
+            <div class="ai-chat-top"><button id="aiSettingsGear" type="button" class="ai-gear-btn hidden" aria-label="AI settings" title="AI settings">⚙</button><span class="ai-live-dot"></span><div><strong>NeXora AI</strong></div><button id="aiClearChat" type="button" class="ai-clear-btn">CLEAR</button></div>
             <div id="aiMessages" class="ai-messages" aria-live="polite"><div class="ai-empty"><span>✦</span><strong>Start a conversation</strong></div></div>
             <form id="aiChatForm" class="ai-compose"><textarea id="aiPrompt" rows="2" maxlength="12000" placeholder="Message NeXora AI..." required></textarea><button id="aiSendBtn" type="submit" aria-label="Send message">➤</button></form>
             <p class="ai-footnote">AI responses may be inaccurate. Do not share passwords or private information.</p>
@@ -814,6 +809,6 @@
     <!-- JAVASCRIPT -->
     
 
-    <script type="module" src="./js/app.js?v=55"></script>
+    <script type="module" src="./js/app.js?v=56"></script>
 </body>
 </html>
