@@ -4023,3 +4023,20 @@ html[data-auth="checking"] #bottomNav {
     flex:0 0 auto;
     font-size:clamp(15px,4.5vw,20px);
 }
+
+/* Chat-first NeXora AI layout */
+.ai-section{width:100%;max-width:none;margin:0 auto;padding:8px 10px 100px;box-sizing:border-box}
+.ai-config-card{max-width:760px;margin:8px auto 16px;padding:18px}
+.ai-chat-card{width:100%;max-width:900px;min-height:calc(100dvh - 245px);margin:8px auto 0;display:flex;flex-direction:column;overflow:hidden}
+.ai-chat-top{min-height:64px;flex:0 0 auto}
+.ai-gear-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(0,225,245,.25);border-radius:12px;background:rgba(0,215,235,.08);color:#8df4f5;font-size:23px;cursor:pointer}
+.ai-messages{flex:1;min-height:calc(100dvh - 455px);max-height:none;overflow-y:auto;align-content:start;padding:18px}
+.ai-empty{min-height:calc(100dvh - 520px)}
+.ai-compose{flex:0 0 auto}
+.ai-compose textarea{min-height:54px;max-height:150px}
+@media(max-width:520px){
+ .ai-section{padding:6px 8px 100px}
+ .ai-chat-card{min-height:calc(100dvh - 245px);border-radius:20px}
+ .ai-messages{min-height:calc(100dvh - 455px)}
+ .ai-empty{min-height:calc(100dvh - 520px)}
+}
