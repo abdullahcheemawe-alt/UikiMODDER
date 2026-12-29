@@ -523,6 +523,17 @@ function initializeAI() {
             if(!response.ok)throw new Error(data?.error?.message||"API request failed ("+response.status+").");
             const answer=data?.choices?.[0]?.message?.content;
             if(typeof answer!=="string"||!answer.trim())throw new Error("The provider returned an empty response.");
+            const billableCharacters=(answer.match(/[\\p{L}\\p{N}]/gu)||[]).length;
+            if(billableCharacters>0){
+                const charge=await coinApi("ai_charge",{characterCount:billableCharacters});
+                if(Number.isFinite(Number(charge.balance))){
+                    currentCoinBalance=Number(charge.balance);
+                    walletTransactions=Array.isArray(charge.transactions)?charge.transactions:walletTransactions;
+                    walletHasLoaded=true;
+                    try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
+                    renderCoinBalance();
+                }
+            }
             pending.remove();aiConversation.push({role:"assistant",content:answer});appendAIMessage("assistant",answer);
         }catch(error){pending.remove();aiConversation.pop();appendAIMessage("assistant","Request failed: "+(error.message||"Check your provider, model, key, and connection."));}
         finally{button.disabled=false;input.disabled=false;input.focus();renderAISettings();}
