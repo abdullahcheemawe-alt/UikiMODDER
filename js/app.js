@@ -421,6 +421,7 @@ function aiEndpoint(settings) {
 function renderAISettings() {
     const settings=readAISettings();
     const boss=isSuperAdmin();
+    $("#aiConfigCard")?.classList.toggle("hidden", !boss);
     $("#aiSettingsToggle")?.classList.toggle("hidden",!boss);
     $("#aiSettingsPanel")?.classList.add("hidden");
     if($("#aiProvider"))$("#aiProvider").value=settings.provider||"openrouter";
