@@ -402,39 +402,36 @@ function showApps() {
     renderApps();
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
-const AI_SETTINGS_KEY = "uikimodder_ai_settings_v1";
 let aiConversation = [];
-function readAISettings() {
-    try { return JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) || "{}"); }
-    catch { return {}; }
-}
+let aiServerModel = "";
+let aiConfigLoaded = false;
 function writeAIStatus(message, error=false) {
     const el=$("#aiSettingsStatus"); if(!el)return;
     el.textContent=message; el.classList.toggle("is-error",error);
 }
-function aiEndpoint(settings) {
-    const raw = settings.provider === "openrouter" ? "https://openrouter.ai/api/v1" : settings.baseUrl;
-    const base = String(raw || "").trim().replace(/\/+$/, "");
-    if (!base.startsWith("https://")) throw new Error("Use a valid HTTPS API base URL.");
-    return base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+async function loadServerAIConfig() {
+    try {
+        const config=await coinApi("ai_config");
+        aiServerModel=String(config.model||"");
+        aiConfigLoaded=true;
+        if($("#aiModelManual"))$("#aiModelManual").value=aiServerModel;
+        if($("#aiModelSelect")&&aiServerModel)$("#aiModelSelect").value=aiServerModel;
+        writeAIStatus(aiServerModel?"Shared AI model: "+aiServerModel:"Select a model and save it.");
+    } catch(error) {
+        aiConfigLoaded=false;
+        writeAIStatus(error.message||"Could not load shared AI settings.",true);
+    }
+    renderAISettings();
 }
 function renderAISettings() {
-    const settings=readAISettings();
     const boss=isSuperAdmin();
     $("#aiConfigCard")?.classList.toggle("hidden", !boss);
     $("#aiSettingsToggle")?.classList.toggle("hidden",!boss);
     $("#aiSettingsGear")?.classList.toggle("hidden",!boss);
     $("#aiSettingsPanel")?.classList.remove("hidden");
-    if($("#aiProvider"))$("#aiProvider").value=settings.provider||"openrouter";
-    if($("#aiBaseUrl"))$("#aiBaseUrl").value=settings.baseUrl||"";
-    if($("#aiCustomModel"))$("#aiCustomModel").value=settings.model||"";
-    if($("#aiModelManual"))$("#aiModelManual").value=settings.model||"";
-    if($("#aiApiKey"))$("#aiApiKey").value=settings.apiKey||"";
-    $("#aiOpenRouterFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="openrouter");
-    $("#aiCustomFields")?.classList.toggle("hidden",(settings.provider||"openrouter")!=="custom");
-    $("#aiConfigHint").textContent=boss?"Boss account: configure the provider and API key for this browser.":"AI connection is configured on the Boss's browser only.";
-    $("#aiPrompt").disabled=!settings.apiKey||!settings.model;
-    $("#aiSendBtn").disabled=!settings.apiKey||!settings.model;
+    $("#aiConfigHint").textContent=boss?"Boss settings: choose the model used by every account. The API key stays on the server.":"AI Assistant uses the Boss's shared model.";
+    if($("#aiPrompt"))$("#aiPrompt").disabled=!aiConfigLoaded||!aiServerModel;
+    if($("#aiSendBtn"))$("#aiSendBtn").disabled=!aiConfigLoaded||!aiServerModel;
 }
 function showAI() {
     if(!auth.currentUser)return openAuthModal("signin");
@@ -443,6 +440,7 @@ function showAI() {
     $("#bottomNav")?.classList.remove("hidden");
     setActiveBottomTab("ai");
     renderAISettings();
+    loadServerAIConfig();
     $("#aiConfigCard")?.classList.add("hidden");
     $("#aiChatCard")?.classList.remove("hidden");
     window.scrollTo({top:0,behavior:"smooth"});
@@ -467,10 +465,9 @@ async function loadOpenRouterModels() {
         const models=Array.isArray(payload.data)?payload.data:[];
         select.replaceChildren(new Option("Select an OpenRouter model",""));
         models.sort((a,b)=>String(a.name||a.id).localeCompare(String(b.name||b.id))).forEach(model=>{
-            const option=new Option(String(model.name||model.id)+" · "+String(model.id),String(model.id));
-            select.add(option);
+            select.add(new Option(String(model.name||model.id)+" · "+String(model.id),String(model.id)));
         });
-        const saved=readAISettings().model;if(saved)select.value=saved;
+        if(aiServerModel)select.value=aiServerModel;
         writeAIStatus(models.length+" models loaded.");
     }catch(error){writeAIStatus(error.message||"Model list unavailable.",true);}
     finally{button.disabled=false;button.textContent="LOAD OPENROUTER MODELS";}
@@ -481,66 +478,55 @@ function initializeAI() {
         $("#aiConfigCard")?.classList.remove("hidden");
         $("#aiSettingsPanel")?.classList.remove("hidden");
         $("#aiChatCard")?.classList.add("hidden");
+        loadServerAIConfig();
     });
     $("#aiSettingsToggle")?.addEventListener("click",()=>{
         $("#aiConfigCard")?.classList.add("hidden");
         $("#aiChatCard")?.classList.remove("hidden");
     });
-    $("#aiProvider")?.addEventListener("change",event=>{
-        const custom=event.target.value==="custom";
-        $("#aiOpenRouterFields")?.classList.toggle("hidden",custom);
-        $("#aiCustomFields")?.classList.toggle("hidden",!custom);
-    });
     $("#aiModelSelect")?.addEventListener("change",event=>{if($("#aiModelManual"))$("#aiModelManual").value=event.target.value;});
     $("#aiLoadModels")?.addEventListener("click",loadOpenRouterModels);
-    $("#aiSaveSettings")?.addEventListener("click",()=>{
+    $("#aiSaveSettings")?.addEventListener("click",async()=>{
         if(!isSuperAdmin()){writeAIStatus("Only the Boss account can change AI settings.",true);return;}
-        const provider=$("#aiProvider").value;
-        const model=String($("#aiModelManual").value|| (provider==="openrouter"?$("#aiModelSelect").value:$("#aiCustomModel").value)).trim();
-        const apiKey=String($("#aiApiKey").value||"").trim();
-        const baseUrl=String($("#aiBaseUrl").value||"").trim();
-        if(!model||!apiKey){writeAIStatus("Enter an API key and model ID.",true);return;}
-        try{aiEndpoint({provider,baseUrl});}catch(error){writeAIStatus(error.message,true);return;}
-        localStorage.setItem(AI_SETTINGS_KEY,JSON.stringify({provider,model,apiKey,baseUrl}));
-        writeAIStatus("Settings saved in this browser.");
-        renderAISettings();
+        const model=String($("#aiModelManual")?.value||$("#aiModelSelect")?.value||"").trim();
+        if(!model){writeAIStatus("Select an OpenRouter model first.",true);return;}
+        const button=$("#aiSaveSettings");button.disabled=true;button.textContent="SAVING...";
+        try{
+            await coinApi("ai_set_model",{model});
+            aiServerModel=model;aiConfigLoaded=true;
+            writeAIStatus("Shared model saved for all accounts.");
+            renderAISettings();
+        }catch(error){writeAIStatus(error.message||"Could not save model.",true);}
+        finally{button.disabled=false;button.textContent="SAVE AI SETTINGS";}
     });
     $("#aiChatForm")?.addEventListener("submit",async event=>{
         event.preventDefault();
-        const settings=readAISettings();const prompt=String($("#aiPrompt").value||"").trim();
+        const prompt=String($("#aiPrompt").value||"").trim();
         if(!prompt)return;
-        if(!settings.apiKey||!settings.model){appendAIMessage("assistant","Ask the Boss to configure an API key and model on this device.");return;}
+        if(!aiConfigLoaded||!aiServerModel){appendAIMessage("assistant","AI service is not configured yet. Ask the Boss to set it up.");return;}
         const button=$("#aiSendBtn");const input=$("#aiPrompt");
         appendAIMessage("user",prompt);input.value="";button.disabled=true;input.disabled=true;
         aiConversation.push({role:"user",content:prompt});
         const pending=document.createElement("div");pending.className="ai-message ai-message-assistant";pending.textContent="Thinking...";$("#aiMessages").appendChild(pending);
         try{
-            const response=await fetch(aiEndpoint(settings),{
-                method:"POST",headers:{"Authorization":"Bearer "+settings.apiKey,"Content-Type":"application/json"},
-                body:JSON.stringify({model:settings.model,messages:aiConversation,temperature:0.7})
-            });
-            const data=await response.json().catch(()=>({}));
-            if(!response.ok)throw new Error(data?.error?.message||"API request failed ("+response.status+").");
-            const answer=data?.choices?.[0]?.message?.content;
+            const result=await coinApi("ai_chat",{messages:aiConversation});
+            const answer=result.answer;
             if(typeof answer!=="string"||!answer.trim())throw new Error("The provider returned an empty response.");
             const billableCharacters=Array.from(answer).length;
-            if(billableCharacters>0){
-                const charge=await coinApi("ai_charge",{characterCount:billableCharacters});
-                if(Number.isFinite(Number(charge.balance))){
-                    currentCoinBalance=Number(charge.balance);
-                    walletTransactions=Array.isArray(charge.transactions)?charge.transactions:walletTransactions;
-                    walletHasLoaded=true;
-                    try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
-                    renderCoinBalance();
-                }
+            const charge=await coinApi("ai_charge",{characterCount:billableCharacters});
+            if(Number.isFinite(Number(charge.balance))){
+                currentCoinBalance=Number(charge.balance);
+                walletTransactions=Array.isArray(charge.transactions)?charge.transactions:walletTransactions;
+                walletHasLoaded=true;
+                try{localStorage.setItem(walletCacheKey(auth.currentUser.uid),JSON.stringify({balance:currentCoinBalance,transactions:walletTransactions}));}catch{}
+                renderCoinBalance();
             }
             pending.remove();aiConversation.push({role:"assistant",content:answer});appendAIMessage("assistant",answer);
-        }catch(error){pending.remove();aiConversation.pop();const errorText=String(error?.message||"");appendAIMessage("assistant",/not enough coins|insufficient coins/i.test(errorText)?"Insufficient Coins!":"Request failed: "+(errorText||"Check your provider, model, key, and connection."));}
+        }catch(error){pending.remove();aiConversation.pop();const errorText=String(error?.message||"");appendAIMessage("assistant",/not enough coins|insufficient coins/i.test(errorText)?"Insufficient Coins!":"Request failed: "+(errorText||"Check your connection and AI configuration."));}
         finally{button.disabled=false;input.disabled=false;input.focus();renderAISettings();}
     });
     $("#aiClearChat")?.addEventListener("click",()=>{aiConversation=[];$("#aiMessages").innerHTML='<div class="ai-empty"><span>✦</span><strong>Start a conversation</strong></div>';});
 }
-
 
 function renderApps() {
     const container = $("#appsContainer");
